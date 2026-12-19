@@ -1,0 +1,172 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Exotronics Limited — Editorial Industrial Precision Design System
+ * Palette: Warm architectural alabaster ground, deep graphite ink,
+ *          International Signal Terracotta accent (one primary action per view).
+ */
+:root {
+  --background: #f6f5f1;
+  --foreground: #111315;
+  --card: #ffffff;
+  --card-foreground: #111315;
+  --popover: #ffffff;
+  --popover-foreground: #111315;
+  --primary: #111315;
+  --primary-foreground: #f6f5f1;
+  --secondary: #eceae3;
+  --secondary-foreground: #111315;
+  --muted: #eceae3;
+  --muted-foreground: #4c525a;
+  --accent: #c84b1c;
+  --accent-foreground: #ffffff;
+  --accent-hover: #a93d15;
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+  --border: #d8d5cd;
+  --border-strong: #bdb9ae;
+  --input: #d8d5cd;
+  --ring: #c84b1c;
+  --surface-dark: #111315;
+  --surface-dark-elevated: #1a1d21;
+  --surface-dark-border: #2c3138;
+  --surface-dark-foreground: #f6f5f1;
+  --surface-dark-muted: #a6adb6;
+  --radius: 0.125rem;
+  --shadow-drawer: -12px 0 40px -12px oklch(0 0 0 / 0.18), -1px 0 0 oklch(0 0 0 / 0.08);
+  --shadow-elevated: 0 10px 30px -12px oklch(0 0 0 / 0.12), 0 2px 6px -2px oklch(0 0 0 / 0.06), 0 0 0 1px oklch(0 0 0 / 0.05);
+}
+
+.dark {
+  --background: #111315;
+  --foreground: #f6f5f1;
+  --card: #1a1d21;
+  --card-foreground: #f6f5f1;
+  --popover: #1a1d21;
+  --popover-foreground: #f6f5f1;
+  --primary: #f6f5f1;
+  --primary-foreground: #111315;
+  --secondary: #22262b;
+  --secondary-foreground: #f6f5f1;
+  --muted: #22262b;
+  --muted-foreground: #a6adb6;
+  --accent: #d95a2a;
+  --accent-foreground: #ffffff;
+  --accent-hover: #c84b1c;
+  --border: #2c3138;
+  --border-strong: #3e444e;
+  --input: #2c3138;
+  --ring: #d95a2a;
+}
+
+@theme inline {
+  --font-sans: var(--font-plex-sans), "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-newsreader), "Newsreader", Georgia, Cambria, serif;
+  --font-mono: var(--font-plex-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-hover: var(--accent-hover);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-surface-dark: var(--surface-dark);
+  --color-surface-dark-elevated: var(--surface-dark-elevated);
+  --color-surface-dark-border: var(--surface-dark-border);
+  --color-surface-dark-foreground: var(--surface-dark-foreground);
+  --color-surface-dark-muted: var(--surface-dark-muted);
+  --radius-sm: calc(var(--radius));
+  --radius-md: calc(var(--radius) + 2px);
+  --radius-lg: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 6px);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background-color: #111315;
+    color: #f6f5f1;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.image-outline {
+  outline: 1px solid oklch(0 0 0 / 0.1);
+  outline-offset: -1px;
+}
+
+.image-outline-dark {
+  outline: 1px solid oklch(1 0 0 / 0.12);
+  outline-offset: -1px;
+}
+
+.btn-press {
+  transition-property: transform, background-color, border-color, color, opacity;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+.btn-press:active {
+  transform: scale(0.96);
+}
+
+/* Editorial subtle grid paper texture for technical showcase headers */
+.bg-technical-grid {
+  background-image:
+    linear-gradient(to right, oklch(0 0 0 / 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0 0 0 / 0.035) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.bg-technical-grid-dark {
+  background-image:
+    linear-gradient(to right, oklch(1 0 0 / 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(1 0 0 / 0.045) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
