@@ -9,7 +9,6 @@ import { PremiumFooter } from "./premium-footer"
 
 export function SiteShell({
   children,
-  darkHero = false,
   showEngineerBar = true,
 }: {
   children: React.ReactNode
@@ -18,7 +17,7 @@ export function SiteShell({
 }) {
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
-      <Navigation darkHero={darkHero} />
+      <Navigation />
       <main className="flex-1">{children}</main>
       <PremiumFooter />
       <HybridDrawer />

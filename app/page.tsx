@@ -5,7 +5,7 @@ import { HeritageSection } from "@/components/heritage-section"
 
 export default function Home() {
   return (
-    <SiteShell darkHero>
+    <SiteShell>
       <HeroSection />
       <CollectionGrid />
       <HeritageSection />

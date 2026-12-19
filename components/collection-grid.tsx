@@ -1,237 +1,252 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useMemo } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { ArrowRight } from "lucide-react"
-import { hardwareProducts, softwareSolutions, type HardwareCategory } from "@/lib/catalog"
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react"
+import { hardwareProducts, hardwareCategories, type HardwareCategory } from "@/lib/catalog"
 import { HardwareCard } from "./hardware-card"
-import { SoftwareSelector } from "./software-selector"
 import { useStore } from "@/lib/cart-context"
 
-const pillars = [
+const featuredCategories = [
   {
-    index: "01",
-    flowBadge: "Direct E-Commerce",
-    title: "High-End Hardware",
-    headline: "Stop paying for downtime caused by cheap hardware.",
-    body: "A slow laptop costs your team hours every week. A jammed printer stalls an entire office. We stock vetted, commercial-grade machines built to run all day under heavy loads, backed by full local warranty and fast replacement.",
-    image: "/images/laptop-workstation.png",
-    caption: "Exotronics stocks commercial laptops and 120,000-page laser printers ready to ship in 2–5 business days.",
-    cta: "Browse Laptops & Printers",
-    href: "/hardware",
+    title: "Laptops",
+    subtitle: "Pro & Ultrabooks",
+    image: "/images/prod-laptop-thinkpad.jpg",
+    bg: "#efeae4",
+    href: "/hardware?category=Laptops",
   },
   {
-    index: "02",
-    flowBadge: "Consultative Quote",
-    title: "Enterprise Software",
-    headline: "Good software fails when it is poorly installed. We make sure yours pays for itself.",
-    body: "Buying a license is the easy part. Making Oracle, SAP, or Xero fit your exact accounting, inventory, and reporting workflows is where the value lives. Our engineers handle licensing, migration, installation, and staff training from day one.",
-    image: "/images/enterprise-software-suite.jpg",
-    caption: "Exotronics engineers audit your chart of accounts, stock ledgers, and core licenses before cutover.",
-    cta: "Explore Oracle, SAP & Xero",
-    href: "/software",
+    title: "Printers",
+    subtitle: "Laser & Plotters",
+    image: "/images/prod-printer-office.jpg",
+    bg: "#e4edf7",
+    href: "/hardware?category=Printers",
   },
   {
-    index: "03",
-    flowBadge: "Packages + Walkthrough",
-    title: "Smart Home Ecosystems",
-    headline: "Control lighting, climate, and security from one quiet, reliable system.",
-    body: "No tangled apps or unreliable gadgets that drop offline. We design, wire, and install integrated smart home ecosystems tailored to your floor plan, built to work automatically even when internet service drops.",
-    image: "/images/smart-living-interior.jpg",
-    caption: "Hardwired lighting, local NVR cameras, and zoned climate commissioned from architectural floor plans.",
-    cta: "Explore Smart Living",
+    title: "Displays & Audio",
+    subtitle: "4K & Noise Cancel",
+    image: "/images/prod-studio-monitor.png",
+    bg: "#efe4f4",
+    href: "/hardware?category=Displays+%26+Tablets",
+  },
+  {
+    title: "Smart Living",
+    subtitle: "Locks & Automation",
+    image: "/images/prod-smart-hub.jpg",
+    bg: "#e4efe6",
     href: "/smart-living",
   },
 ]
 
 export function CollectionGrid() {
   const { openDrawer } = useStore()
-  const [activeTab, setActiveTab] = useState<"Featured" | HardwareCategory>("Featured")
+  const [activeCategory, setActiveCategory] = useState<"All" | HardwareCategory>("All")
+  const [page, setPage] = useState(0)
 
-  const displayedHardware =
-    activeTab === "Featured"
-      ? hardwareProducts.filter((p) => p.featured).slice(0, 4)
-      : hardwareProducts.filter((p) => p.category === activeTab).slice(0, 4)
+  const filtered = useMemo(() => {
+    if (activeCategory === "All") return hardwareProducts
+    return hardwareProducts.filter((p) => p.category === activeCategory)
+  }, [activeCategory])
+
+  const pageSize = 8
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
+  const visible = filtered.slice(page * pageSize, page * pageSize + pageSize)
+
+  const handleTab = (tab: "All" | HardwareCategory) => {
+    setActiveCategory(tab)
+    setPage(0)
+  }
 
   return (
     <>
-      {/* 2. The 3-Pillar Grid */}
-      <section className="py-20 lg:py-28 bg-background border-b border-border">
-        <div className="mx-auto max-w-[1400px] px-5 sm:px-8 lg:px-10">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-            <div className="max-w-2xl">
-              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground mb-3">
-                Three Disciplines · One Accountable Vendor
-              </p>
-              <h2 className="font-serif text-3xl sm:text-4xl lg:text-[2.75rem] font-normal leading-[1.12] tracking-[-0.015em]">
-                Order hardware in two minutes. Scope enterprise systems with an engineer.
-              </h2>
-            </div>
-            <p className="text-sm text-muted-foreground max-w-xs leading-relaxed">
-              A $2,899 laptop belongs in a checkout cart. A $50,000 SAP deployment belongs in a technical review.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {pillars.map((pillar) => (
-              <article
-                key={pillar.index}
-                className="flex flex-col bg-card border border-border rounded-[4px] overflow-hidden"
-              >
-                <figure className="m-0">
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted image-outline">
-                    <Image
-                      src={pillar.image}
-                      alt={pillar.title}
-                      fill
-                      sizes="(max-width: 1024px) 100vw, 33vw"
-                      className="object-cover"
-                    />
-                  </div>
-                  <figcaption className="px-5 py-2.5 bg-background border-b border-border font-mono text-[10px] leading-snug text-muted-foreground">
-                    {pillar.caption}
-                  </figcaption>
-                </figure>
-
-                <div className="flex flex-col flex-1 p-6">
-                  <div className="flex items-center justify-between gap-2 mb-4">
-                    <span className="font-mono text-xs text-accent font-medium">
-                      {pillar.index} / {pillar.title}
-                    </span>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.08em] px-2 py-0.5 rounded-[2px] bg-secondary text-foreground">
-                      {pillar.flowBadge}
-                    </span>
-                  </div>
-                  <h3 className="font-serif text-2xl font-medium leading-[1.2] text-foreground">
-                    {pillar.headline}
-                  </h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed mt-3 flex-1">
-                    {pillar.body}
-                  </p>
-                  <Link
-                    href={pillar.href}
-                    className="inline-flex items-center gap-2 text-sm font-medium text-foreground hover:text-accent transition-colors mt-6 pt-4 border-t border-border"
-                  >
-                    {pillar.cta}
-                    <ArrowRight className="h-4 w-4 stroke-[1.5]" />
-                  </Link>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 3. Featured Bestsellers (Hardware Direct E-Commerce) */}
-      <section className="py-20 lg:py-28 bg-background bg-technical-grid border-b border-border">
-        <div className="mx-auto max-w-[1400px] px-5 sm:px-8 lg:px-10">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+      {/* 1. Featured Categories (4 Pastel Rounded Cards) */}
+      <section className="py-16 lg:py-20 bg-background">
+        <div className="mx-auto max-w-[1320px] px-4 sm:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <div>
-              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground mb-3">
-                Direct E-Commerce Catalog · In Stock
-              </p>
-              <h2 className="font-serif text-3xl sm:text-4xl lg:text-[2.75rem] font-normal leading-[1.12] tracking-[-0.015em]">
-                Commercial hardware built to run all day.
+              <p className="text-xs font-medium text-muted-foreground mb-1">Categories</p>
+              <h2 className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-foreground">
+                Featured categories
               </h2>
             </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {(["Featured", "Laptops", "Printers", "Accessories"] as const).map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => setActiveTab(tab)}
-                  className={`h-9 px-3.5 rounded-[2px] text-xs font-mono uppercase tracking-[0.06em] border transition-colors ${
-                    activeTab === tab
-                      ? "bg-foreground text-background border-foreground"
-                      : "bg-card text-foreground border-border hover:border-border-strong"
-                  }`}
-                >
-                  {tab}
-                </button>
-              ))}
-            </div>
+            <p className="text-xs sm:text-sm text-muted-foreground max-w-xs sm:text-right">
+              Vetted commercial hardware with local warranty and fast swap support.
+            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {displayedHardware.map((product) => (
-              <HardwareCard key={product.id} product={product} />
+            {featuredCategories.map((cat) => (
+              <Link
+                key={cat.title}
+                href={cat.href}
+                style={{ backgroundColor: cat.bg }}
+                className="group rounded-[24px] p-4 flex flex-col justify-between gap-4 transition-transform duration-200 hover:-translate-y-0.5"
+              >
+                <div className="relative aspect-[4/3] w-full rounded-[18px] overflow-hidden bg-white/60">
+                  <Image
+                    src={cat.image}
+                    alt={cat.title}
+                    fill
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                    className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                  />
+                </div>
+                <div className="flex items-end justify-between gap-3 px-1 pb-1">
+                  <div>
+                    <h3 className="text-lg font-bold text-foreground leading-tight">
+                      {cat.title}
+                    </h3>
+                    <p className="text-xs text-foreground/65 mt-0.5">{cat.subtitle}</p>
+                  </div>
+                  <span className="h-9 w-9 rounded-full bg-white flex items-center justify-center shadow-xs shrink-0 transition-transform duration-200 group-hover:translate-x-0.5">
+                    <ArrowRight className="h-4 w-4 stroke-[1.75] text-foreground" />
+                  </span>
+                </div>
+              </Link>
             ))}
-          </div>
-
-          <div className="mt-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-6 border-t border-border">
-            <p className="text-sm text-muted-foreground">
-              Tick <strong>Compare</strong> on up to 3 machines to inspect RAM, print speed, duty cycle, and warranty side by side.
-            </p>
-            <Link
-              href="/hardware"
-              className="inline-flex items-center gap-2 h-10 px-5 rounded-[2px] border border-foreground text-sm font-medium hover:bg-foreground hover:text-background transition-colors btn-press shrink-0"
-            >
-              View All {hardwareProducts.length} Hardware Units
-              <ArrowRight className="h-4 w-4 stroke-[1.5]" />
-            </Link>
           </div>
         </div>
       </section>
 
-      {/* 4. Enterprise Software Dark Band + Guided 3-Question Selector */}
-      <section className="py-20 lg:py-28 bg-surface-dark text-surface-dark-foreground bg-technical-grid-dark border-b border-surface-dark-border">
-        <div className="mx-auto max-w-[1400px] px-5 sm:px-8 lg:px-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-end mb-14">
-            <div className="lg:col-span-7">
-              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent mb-3">
-                Enterprise Software · Certified Installation
+      {/* 2. Dual-Tone Pastel Promo Banners */}
+      <section className="pb-16 lg:pb-20 bg-background">
+        <div className="mx-auto max-w-[1320px] px-4 sm:px-8 grid grid-cols-1 lg:grid-cols-2 gap-5">
+          {/* Banner 1: Hardware Fleet */}
+          <div className="banner-blush-lilac rounded-[26px] p-7 sm:p-9 grid grid-cols-1 sm:grid-cols-12 gap-6 items-center overflow-hidden">
+            <div className="sm:col-span-7 space-y-3">
+              <p className="text-xs font-medium text-foreground/65">Business Teams</p>
+              <h3 className="text-2xl sm:text-3xl font-bold tracking-[-0.03em] leading-tight">
+                Save 12% on 5+
+              </h3>
+              <p className="text-sm text-foreground/70 leading-relaxed">
+                Pre-imaged laptops with 3-year local swap warranty.
               </p>
-              <h2 className="font-serif text-3xl sm:text-4xl lg:text-[3rem] font-normal leading-[1.1] tracking-[-0.015em] text-white">
-                Good software fails when it is poorly installed. We make sure yours pays for itself.
+              <div className="pt-2">
+                <Link
+                  href="/hardware?category=Laptops"
+                  className="inline-flex h-10 px-5 items-center rounded-full bg-foreground text-white text-xs font-semibold hover:bg-accent-hover btn-press"
+                >
+                  Shop laptops
+                </Link>
+              </div>
+            </div>
+            <div className="sm:col-span-5">
+              <div className="relative aspect-[4/3] w-full rounded-2xl overflow-hidden shadow-md">
+                <Image
+                  src="/images/prod-macbook-pro.png"
+                  alt="MacBook Pro fleet bundle"
+                  fill
+                  sizes="(max-width: 640px) 100vw, 240px"
+                  className="object-cover"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Banner 2: Enterprise Software */}
+          <div className="banner-ice-peach rounded-[26px] p-7 sm:p-9 grid grid-cols-1 sm:grid-cols-12 gap-6 items-center overflow-hidden">
+            <div className="sm:col-span-7 space-y-3">
+              <p className="text-xs font-medium text-foreground/65">Oracle · SAP · Xero</p>
+              <h3 className="text-2xl sm:text-3xl font-bold tracking-[-0.03em] leading-tight">
+                Free setup audit
+              </h3>
+              <p className="text-sm text-foreground/70 leading-relaxed">
+                We migrate books, stock, and licenses in weeks.
+              </p>
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => openDrawer("quotes")}
+                  className="inline-flex h-10 px-5 items-center rounded-full bg-foreground text-white text-xs font-semibold hover:bg-accent-hover btn-press"
+                >
+                  Get free audit
+                </button>
+              </div>
+            </div>
+            <div className="sm:col-span-5">
+              <div className="relative aspect-[4/3] w-full rounded-2xl overflow-hidden shadow-md">
+                <Image
+                  src="/images/enterprise-software-suite.jpg"
+                  alt="Exotronics software implementation session"
+                  fill
+                  sizes="(max-width: 640px) 100vw, 240px"
+                  className="object-cover"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Bestsellers of the Season (16 real products, clean airy grid) */}
+      <section className="py-12 lg:py-16 bg-background">
+        <div className="mx-auto max-w-[1320px] px-4 sm:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+            <div>
+              <p className="text-xs font-medium text-muted-foreground mb-1">
+                {hardwareProducts.length} In-Stock Products
+              </p>
+              <h2 className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-foreground">
+                Bestsellers of the season
               </h2>
             </div>
-            <div className="lg:col-span-5">
-              <p className="text-sm sm:text-base text-surface-dark-muted leading-relaxed">
-                Buying a license is the easy part. Our certified engineers handle licensing checks, multi-year data migration, configuration, and department training for Xero, SAP, and Oracle.
-              </p>
+
+            <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => openDrawer("quotes")}
-                className="inline-flex items-center gap-2 text-sm font-medium text-white hover:text-accent transition-colors mt-4"
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                disabled={page === 0}
+                aria-label="Previous products"
+                className="h-9 w-9 rounded-full bg-secondary flex items-center justify-center text-foreground disabled:opacity-35 hover:bg-border transition-colors"
               >
-                Book a Software Consultation
-                <ArrowRight className="h-4 w-4 stroke-[1.5]" />
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+                disabled={page >= totalPages - 1}
+                aria-label="Next products"
+                className="h-9 w-9 rounded-full bg-secondary flex items-center justify-center text-foreground disabled:opacity-35 hover:bg-border transition-colors"
+              >
+                <ChevronRight className="h-4 w-4" />
               </button>
             </div>
           </div>
 
-          {/* Individual Value Hooks */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-12">
-            {softwareSolutions.map((sw) => (
-              <Link
-                key={sw.slug}
-                href={`/software/${sw.slug}`}
-                className="group p-6 rounded-[4px] bg-surface-dark-elevated border border-surface-dark-border hover:border-accent transition-colors flex flex-col justify-between gap-5"
+          {/* Filter Pills */}
+          <div className="flex flex-wrap gap-2 mb-8">
+            {hardwareCategories.map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => handleTab(tab)}
+                className={`h-9 px-4 rounded-full text-xs font-medium transition-colors ${
+                  activeCategory === tab
+                    ? "bg-foreground text-white"
+                    : "bg-secondary text-foreground hover:bg-border"
+                }`}
               >
-                <div>
-                  <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.1em] text-surface-dark-muted mb-3">
-                    <span>{sw.code}</span>
-                    <span>{sw.typicalTimeline}</span>
-                  </div>
-                  <h3 className="font-serif text-2xl font-medium text-white group-hover:text-accent transition-colors">
-                    {sw.name}
-                  </h3>
-                  <p className="text-sm text-surface-dark-muted leading-relaxed mt-2">
-                    {sw.hook}
-                  </p>
-                </div>
-                <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-[0.08em] text-white">
-                  Scope & ROI Breakdown
-                  <ArrowRight className="h-3.5 w-3.5 stroke-[1.5]" />
-                </span>
-              </Link>
+                {tab}
+              </button>
             ))}
           </div>
 
-          {/* 3-Question Interactive Software Selector */}
-          <SoftwareSelector dark />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-9">
+            {visible.map((product) => (
+              <HardwareCard key={product.id} product={product} />
+            ))}
+          </div>
+
+          <div className="mt-10 flex justify-center">
+            <Link
+              href="/hardware"
+              className="inline-flex h-11 px-7 items-center gap-2 rounded-full border border-border bg-white text-sm font-medium hover:bg-secondary transition-colors"
+            >
+              View all {hardwareProducts.length} products
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
         </div>
       </section>
     </>

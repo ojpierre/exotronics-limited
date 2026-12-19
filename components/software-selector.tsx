@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react"
 import Link from "next/link"
-import { ArrowRight, CheckCircle2 } from "lucide-react"
+import { ArrowRight } from "lucide-react"
 import { useStore } from "@/lib/cart-context"
 import { softwareSolutions } from "@/lib/catalog"
 import { toast } from "sonner"
@@ -10,7 +10,7 @@ import { toast } from "sonner"
 type TeamSize = "1-25" | "26-150" | "150+"
 type Bottleneck = "accounting" | "inventory" | "erp"
 
-export function SoftwareSelector({ dark = true }: { dark?: boolean }) {
+export function SoftwareSelector(_props: { dark?: boolean }) {
   const { addQuoteBrief, openDrawer } = useStore()
   const [teamSize, setTeamSize] = useState<TeamSize>("26-150")
   const [bottleneck, setBottleneck] = useState<Bottleneck>("inventory")
@@ -19,28 +19,18 @@ export function SoftwareSelector({ dark = true }: { dark?: boolean }) {
     if (bottleneck === "accounting" && teamSize !== "150+") {
       return {
         slug: "xero" as const,
-        reason:
-          "For under 150 staff focused on clean books, live bank feeds, and fast invoicing, Xero deploys in 10–14 days without enterprise licensing overhead.",
+        reason: "Fast cloud accounting with live bank feeds. Live in 10–14 days.",
       }
     }
     if (teamSize === "150+" && bottleneck === "erp") {
       return {
         slug: "oracle" as const,
-        reason:
-          "At 150+ employees running multi-entity finance and high-volume databases, Oracle delivers the core licensing control and active-standby resilience required.",
-      }
-    }
-    if (bottleneck === "accounting" && teamSize === "150+") {
-      return {
-        slug: "sap" as const,
-        reason:
-          "Multi-branch teams above 150 staff outgrow standalone accounting quickly. SAP connects consolidated finance with procurement approvals and audit controls.",
+        reason: "Multi-entity database power with audited licensing and HA failover.",
       }
     }
     return {
       slug: "sap" as const,
-      reason:
-        "When inventory counts and accounting balances stop agreeing across warehouses or branches, SAP unifies purchasing, stock, and finance inside one ledger.",
+      reason: "Connects finance, purchasing, and branch stock inside one system.",
     }
   }, [teamSize, bottleneck])
 
@@ -48,18 +38,7 @@ export function SoftwareSelector({ dark = true }: { dark?: boolean }) {
 
   const handleQueueQuote = () => {
     const sizeLabel =
-      teamSize === "1-25"
-        ? "1–25 employees"
-        : teamSize === "26-150"
-          ? "26–150 employees"
-          : "150+ employees"
-    const bottleneckLabel =
-      bottleneck === "accounting"
-        ? "Accounting & cash flow"
-        : bottleneck === "inventory"
-          ? "Inventory & purchasing"
-          : "Full multi-branch ERP"
-
+      teamSize === "1-25" ? "1–25 staff" : teamSize === "26-150" ? "26–150 staff" : "150+ staff"
     addQuoteBrief({
       serviceType:
         matched.slug === "xero"
@@ -69,144 +48,100 @@ export function SoftwareSelector({ dark = true }: { dark?: boolean }) {
             : "Oracle Solutions",
       title: `${matched.name} (${sizeLabel})`,
       companySize: sizeLabel,
-      bottleneck: bottleneckLabel,
-      source: "Guided Software Selector",
+      bottleneck,
+      source: "Software Selector",
     })
-    toast.success(`${matched.name} brief added to your quote drawer.`)
+    toast.success(`${matched.name} added to your quote drawer.`)
     openDrawer("quotes")
   }
 
-  const surfaceClass = dark
-    ? "bg-surface-dark-elevated border-surface-dark-border text-surface-dark-foreground"
-    : "bg-card border-border text-foreground"
-  const mutedClass = dark ? "text-surface-dark-muted" : "text-muted-foreground"
-  const optionInactive = dark
-    ? "border-surface-dark-border text-surface-dark-foreground/85 hover:border-white/40 bg-transparent"
-    : "border-border text-foreground hover:border-border-strong bg-background"
-  const optionActive = dark
-    ? "border-accent bg-accent/15 text-white"
-    : "border-accent bg-accent/8 text-foreground"
-
   return (
-    <div
-      id="selector"
-      className={`border rounded-[4px] overflow-hidden ${surfaceClass}`}
-    >
-      <div className={`px-6 py-4 border-b flex flex-wrap items-center justify-between gap-2 ${dark ? "border-surface-dark-border" : "border-border"}`}>
-        <div className="flex items-center gap-2.5">
-          <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
-          <span className={`font-mono text-[11px] uppercase tracking-[0.12em] ${mutedClass}`}>
-            Guided Software Selector · 3-Step Match
-          </span>
-        </div>
-        <span className={`font-mono text-[11px] ${mutedClass}`}>
-          Instant recommendation → pre-filled quote
-        </span>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12">
-        {/* Questions 1 & 2 */}
-        <div className={`lg:col-span-7 p-6 sm:p-8 space-y-7 border-b lg:border-b-0 lg:border-r ${dark ? "border-surface-dark-border" : "border-border"}`}>
-          <fieldset>
-            <legend className="text-sm font-medium mb-3 flex items-center gap-2">
-              <span className="font-mono text-xs text-accent">01</span>
-              How many employees do you have?
-            </legend>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+    <div id="selector" className="bg-white rounded-[26px] border border-border p-6 sm:p-8 shadow-[0_8px_30px_-14px_rgba(0,0,0,0.06)]">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        {/* Step 1 & 2 */}
+        <div className="lg:col-span-7 space-y-6">
+          <div>
+            <p className="text-xs font-semibold text-muted-foreground mb-2.5">
+              1. Team size
+            </p>
+            <div className="flex flex-wrap gap-2">
               {(
                 [
-                  { id: "1-25", label: "1–25 staff", sub: "Single office" },
-                  { id: "26-150", label: "26–150 staff", sub: "Growing / multi-site" },
-                  { id: "150+", label: "150+ staff", sub: "Enterprise scale" },
+                  { id: "1-25", label: "1–25 staff" },
+                  { id: "26-150", label: "26–150 staff" },
+                  { id: "150+", label: "150+ staff" },
                 ] as const
               ).map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
                   onClick={() => setTeamSize(opt.id)}
-                  className={`text-left p-3.5 rounded-[2px] border transition-[border-color,background-color] duration-150 ${
-                    teamSize === opt.id ? optionActive : optionInactive
+                  className={`h-10 px-5 rounded-full text-sm font-medium transition-colors ${
+                    teamSize === opt.id
+                      ? "bg-foreground text-white"
+                      : "bg-secondary text-foreground hover:bg-border"
                   }`}
                 >
-                  <span className="block text-sm font-medium">{opt.label}</span>
-                  <span className={`block text-xs mt-0.5 ${mutedClass}`}>{opt.sub}</span>
+                  {opt.label}
                 </button>
               ))}
             </div>
-          </fieldset>
+          </div>
 
-          <fieldset>
-            <legend className="text-sm font-medium mb-3 flex items-center gap-2">
-              <span className="font-mono text-xs text-accent">02</span>
-              What is your primary bottleneck today?
-            </legend>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div>
+            <p className="text-xs font-semibold text-muted-foreground mb-2.5">
+              2. Main bottleneck
+            </p>
+            <div className="flex flex-wrap gap-2">
               {(
                 [
-                  { id: "accounting", label: "Accounting", sub: "Books, tax & bank feeds" },
-                  { id: "inventory", label: "Inventory", sub: "Stock, orders & branches" },
-                  { id: "erp", label: "Full ERP", sub: "Multi-entity & DB scale" },
+                  { id: "accounting", label: "Accounting" },
+                  { id: "inventory", label: "Inventory" },
+                  { id: "erp", label: "Full ERP" },
                 ] as const
               ).map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
                   onClick={() => setBottleneck(opt.id)}
-                  className={`text-left p-3.5 rounded-[2px] border transition-[border-color,background-color] duration-150 ${
-                    bottleneck === opt.id ? optionActive : optionInactive
+                  className={`h-10 px-5 rounded-full text-sm font-medium transition-colors ${
+                    bottleneck === opt.id
+                      ? "bg-foreground text-white"
+                      : "bg-secondary text-foreground hover:bg-border"
                   }`}
                 >
-                  <span className="block text-sm font-medium">{opt.label}</span>
-                  <span className={`block text-xs mt-0.5 ${mutedClass}`}>{opt.sub}</span>
+                  {opt.label}
                 </button>
               ))}
             </div>
-          </fieldset>
+          </div>
         </div>
 
-        {/* Step 3: Live Recommendation */}
-        <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between gap-6">
+        {/* Step 3 Recommendation */}
+        <div className="lg:col-span-5 banner-ice-peach rounded-[22px] p-6 space-y-4">
           <div>
-            <p className={`font-mono text-[11px] uppercase tracking-[0.12em] flex items-center gap-2 ${mutedClass}`}>
-              <span className="text-accent">03</span>
-              Recommended System
+            <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-foreground/60">
+              Recommended Match
             </p>
-            <h3 className="font-serif text-3xl font-medium mt-2 leading-tight">
-              {matched.name}
-            </h3>
-            <p className={`text-sm leading-relaxed mt-3 ${mutedClass}`}>
+            <h3 className="text-2xl font-bold text-foreground mt-1">{matched.name}</h3>
+            <p className="text-sm text-foreground/75 mt-1.5 leading-relaxed">
               {recommendation.reason}
             </p>
-            <ul className="mt-5 space-y-2 text-xs">
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-3.5 w-3.5 stroke-[1.5] text-accent shrink-0" />
-                <span>Typical timeline: <strong className="font-mono font-medium">{matched.typicalTimeline}</strong></span>
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-3.5 w-3.5 stroke-[1.5] text-accent shrink-0" />
-                <span>Best fit: {matched.employeeRange}</span>
-              </li>
-            </ul>
           </div>
-
-          <div className="flex flex-wrap items-center gap-3 pt-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={handleQueueQuote}
-              className="inline-flex items-center gap-2 h-11 px-5 rounded-[2px] bg-accent text-white text-sm font-medium hover:bg-accent-hover btn-press"
+              className="inline-flex h-10 px-5 items-center gap-1.5 rounded-full bg-foreground text-white text-xs font-semibold hover:bg-accent-hover btn-press"
             >
-              Pre-Fill Quote Brief
-              <ArrowRight className="h-4 w-4 stroke-[1.5]" />
+              Get 24h Quote
+              <ArrowRight className="h-3.5 w-3.5" />
             </button>
             <Link
               href={`/software/${matched.slug}`}
-              className={`inline-flex items-center h-11 px-4 rounded-[2px] border text-sm font-medium transition-colors ${
-                dark
-                  ? "border-surface-dark-border text-surface-dark-foreground hover:border-white/40"
-                  : "border-border text-foreground hover:bg-muted"
-              }`}
+              className="inline-flex h-10 px-4 items-center rounded-full bg-white text-foreground text-xs font-semibold hover:bg-secondary transition-colors"
             >
-              View Scope
+              View scope
             </Link>
           </div>
         </div>

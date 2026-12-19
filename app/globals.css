@@ -4,68 +4,53 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Exotronics Limited — Editorial Industrial Precision Design System
- * Palette: Warm architectural alabaster ground, deep graphite ink,
- *          International Signal Terracotta accent (one primary action per view).
+ * Exotronics Limited — Airy Soft-Form Storefront (Lumina / Aura Style)
+ * Pure white & pearl surfaces, soft pastel category tints, rounded pills,
+ * crisp obsidian primary actions, minimal scannable copy.
  */
 :root {
-  --background: #f6f5f1;
-  --foreground: #111315;
+  --background: #ffffff;
+  --foreground: #141416;
   --card: #ffffff;
-  --card-foreground: #111315;
+  --card-foreground: #141416;
   --popover: #ffffff;
-  --popover-foreground: #111315;
-  --primary: #111315;
-  --primary-foreground: #f6f5f1;
-  --secondary: #eceae3;
-  --secondary-foreground: #111315;
-  --muted: #eceae3;
-  --muted-foreground: #4c525a;
-  --accent: #c84b1c;
+  --popover-foreground: #141416;
+  --primary: #141416;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f4f6;
+  --secondary-foreground: #141416;
+  --muted: #f4f4f6;
+  --muted-foreground: #6b6e76;
+  --accent: #141416;
   --accent-foreground: #ffffff;
-  --accent-hover: #a93d15;
-  --destructive: #b42318;
+  --accent-hover: #2d2e33;
+  --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --border: #d8d5cd;
-  --border-strong: #bdb9ae;
-  --input: #d8d5cd;
-  --ring: #c84b1c;
-  --surface-dark: #111315;
-  --surface-dark-elevated: #1a1d21;
-  --surface-dark-border: #2c3138;
-  --surface-dark-foreground: #f6f5f1;
-  --surface-dark-muted: #a6adb6;
-  --radius: 0.125rem;
-  --shadow-drawer: -12px 0 40px -12px oklch(0 0 0 / 0.18), -1px 0 0 oklch(0 0 0 / 0.08);
-  --shadow-elevated: 0 10px 30px -12px oklch(0 0 0 / 0.12), 0 2px 6px -2px oklch(0 0 0 / 0.06), 0 0 0 1px oklch(0 0 0 / 0.05);
-}
+  --border: #ebebef;
+  --border-strong: #d6d6de;
+  --input: #ebebef;
+  --ring: #141416;
 
-.dark {
-  --background: #111315;
-  --foreground: #f6f5f1;
-  --card: #1a1d21;
-  --card-foreground: #f6f5f1;
-  --popover: #1a1d21;
-  --popover-foreground: #f6f5f1;
-  --primary: #f6f5f1;
-  --primary-foreground: #111315;
-  --secondary: #22262b;
-  --secondary-foreground: #f6f5f1;
-  --muted: #22262b;
-  --muted-foreground: #a6adb6;
-  --accent: #d95a2a;
-  --accent-foreground: #ffffff;
-  --accent-hover: #c84b1c;
-  --border: #2c3138;
-  --border-strong: #3e444e;
-  --input: #2c3138;
-  --ring: #d95a2a;
+  /* Soft pastel tints from reference aesthetic */
+  --pastel-stone: #efeae4;
+  --pastel-sky: #e4edf7;
+  --pastel-lilac: #efe4f4;
+  --pastel-sage: #e4efe6;
+  --pastel-blush: #f7e6ea;
+  --pastel-peach: #f6ede1;
+  --surface-soft: #f6f6f9;
+
+  /* Soft rounded system */
+  --radius: 1.25rem;
+  --shadow-soft: 0 8px 30px -12px oklch(0 0 0 / 0.08), 0 0 0 1px oklch(0 0 0 / 0.03);
+  --shadow-drawer: -12px 0 40px -12px oklch(0 0 0 / 0.14);
+  --shadow-elevated: 0 14px 36px -14px oklch(0 0 0 / 0.14), 0 0 0 1px oklch(0 0 0 / 0.04);
 }
 
 @theme inline {
-  --font-sans: var(--font-plex-sans), "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-newsreader), "Newsreader", Georgia, Cambria, serif;
-  --font-mono: var(--font-plex-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-dm-sans), "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -87,15 +72,17 @@
   --color-border-strong: var(--border-strong);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-surface-dark: var(--surface-dark);
-  --color-surface-dark-elevated: var(--surface-dark-elevated);
-  --color-surface-dark-border: var(--surface-dark-border);
-  --color-surface-dark-foreground: var(--surface-dark-foreground);
-  --color-surface-dark-muted: var(--surface-dark-muted);
-  --radius-sm: calc(var(--radius));
-  --radius-md: calc(var(--radius) + 2px);
-  --radius-lg: calc(var(--radius) + 4px);
-  --radius-xl: calc(var(--radius) + 6px);
+  --color-pastel-stone: var(--pastel-stone);
+  --color-pastel-sky: var(--pastel-sky);
+  --color-pastel-lilac: var(--pastel-lilac);
+  --color-pastel-sage: var(--pastel-sage);
+  --color-pastel-blush: var(--pastel-blush);
+  --color-pastel-peach: var(--pastel-peach);
+  --color-surface-soft: var(--surface-soft);
+  --radius-sm: 0.75rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: 1.75rem;
 }
 
 @layer base {
@@ -115,19 +102,15 @@
 
   h1, h2, h3, h4 {
     text-wrap: balance;
+    letter-spacing: -0.025em;
   }
 
   p {
     text-wrap: pretty;
   }
 
-  ::selection {
-    background-color: #111315;
-    color: #f6f5f1;
-  }
-
   :focus-visible {
-    outline: 2px solid var(--ring);
+    outline: 2px solid #141416;
     outline-offset: 2px;
   }
 }
@@ -137,12 +120,7 @@
 }
 
 .image-outline {
-  outline: 1px solid oklch(0 0 0 / 0.1);
-  outline-offset: -1px;
-}
-
-.image-outline-dark {
-  outline: 1px solid oklch(1 0 0 / 0.12);
+  outline: 1px solid oklch(0 0 0 / 0.06);
   outline-offset: -1px;
 }
 
@@ -156,17 +134,18 @@
   transform: scale(0.96);
 }
 
-/* Editorial subtle grid paper texture for technical showcase headers */
-.bg-technical-grid {
-  background-image:
-    linear-gradient(to right, oklch(0 0 0 / 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, oklch(0 0 0 / 0.035) 1px, transparent 1px);
-  background-size: 40px 40px;
+.hero-pastel-wash {
+  background:
+    radial-gradient(60% 70% at 8% 12%, #f4edfb 0%, transparent 65%),
+    radial-gradient(50% 60% at 92% 18%, #f8ede7 0%, transparent 65%),
+    radial-gradient(45% 55% at 50% 100%, #eef2fb 0%, transparent 70%),
+    #faf9fc;
 }
 
-.bg-technical-grid-dark {
-  background-image:
-    linear-gradient(to right, oklch(1 0 0 / 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, oklch(1 0 0 / 0.045) 1px, transparent 1px);
-  background-size: 40px 40px;
+.banner-blush-lilac {
+  background: linear-gradient(125deg, #f9e4ea 0%, #eae3f8 100%);
+}
+
+.banner-ice-peach {
+  background: linear-gradient(125deg, #e2edf6 0%, #f7ece0 100%);
 }
