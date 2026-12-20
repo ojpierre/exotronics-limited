@@ -4,7 +4,7 @@ import { useState, useMemo } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react"
-import { hardwareProducts, hardwareCategories, type HardwareCategory } from "@/lib/catalog"
+import { hardwareCategories, type HardwareCategory } from "@/lib/catalog"
 import { HardwareCard } from "./hardware-card"
 import { useStore } from "@/lib/cart-context"
 
@@ -40,6 +40,7 @@ const featuredCategories = [
 ]
 
 export function CollectionGrid() {
+  const { catalog: { hardwareProducts } } = useStore()
   const { openDrawer } = useStore()
   const [activeCategory, setActiveCategory] = useState<"All" | HardwareCategory>("All")
   const [page, setPage] = useState(0)
@@ -47,7 +48,7 @@ export function CollectionGrid() {
   const filtered = useMemo(() => {
     if (activeCategory === "All") return hardwareProducts
     return hardwareProducts.filter((p) => p.category === activeCategory)
-  }, [activeCategory])
+  }, [activeCategory, hardwareProducts])
 
   const pageSize = 8
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
@@ -185,7 +186,7 @@ export function CollectionGrid() {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
             <div>
               <p className="text-xs font-medium text-muted-foreground mb-1">
-                {hardwareProducts.length} In-Stock Products
+                {hardwareProducts.length} Products
               </p>
               <h2 className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-foreground">
                 Bestsellers of the season

@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { Search, ShoppingBag, Menu, X, User, ArrowUpRight } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
 import { useStore } from "@/lib/cart-context"
-import { hardwareProducts, softwareSolutions, smartLivingKits } from "@/lib/catalog"
+import { softwareSolutions } from "@/lib/catalog"
 
 const navLinks = [
   { href: "/hardware", label: "Catalog" },
@@ -17,6 +17,7 @@ const navLinks = [
 ]
 
 export function Navigation() {
+  const { catalog: { hardwareProducts, smartLivingKits } } = useStore()
   const pathname = usePathname()
   const router = useRouter()
   const { itemCount, quotes, openDrawer } = useStore()
@@ -83,7 +84,7 @@ export function Navigation() {
       software: sw.slice(0, 3),
       smartLiving: sl.slice(0, 2),
     }
-  }, [searchQuery])
+  }, [searchQuery, hardwareProducts, smartLivingKits])
 
   return (
     <>

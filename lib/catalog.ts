@@ -18,6 +18,9 @@ export interface SpecBenefit {
 }
 
 export interface HardwareProduct {
+  /** Present only for live products: the whole-shilling amounts charged by M-Pesa. */
+  priceKes?: number
+  installationKes?: number
   id: string
   sku: string
   name: string
@@ -75,6 +78,11 @@ export interface SoftwareSolution {
 }
 
 export interface SmartLivingKit {
+  /** Present only for live products: the whole-shilling amounts charged by M-Pesa. */
+  priceKes?: number
+  installationKes?: number
+  installationFee?: number
+  inStock?: boolean
   id: string
   sku: string
   name: string

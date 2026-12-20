@@ -28,6 +28,7 @@ export function ProductDetailView({
 
   const handleAddToCart = () => {
     addItem({
+      priceKes: product.priceKes, installationKes: product.installationKes,
       id: product.id,
       sku: product.sku,
       name: product.name,
@@ -81,7 +82,8 @@ export function ProductDetailView({
               <h1 className="text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] leading-tight">
                 {product.name}
               </h1>
-              <p className="text-sm text-muted-foreground mt-2">{product.whoItIsFor}</p>
+              <p className="text-sm text-muted-foreground mt-2">{product.summary}</p>
+              {product.whoItIsFor && <p className="text-sm text-muted-foreground mt-2">{product.whoItIsFor}</p>}
             </div>
 
             <p className="text-3xl font-bold tabular-nums">${unitPrice.toLocaleString()}</p>
@@ -153,11 +155,11 @@ export function ProductDetailView({
             <div className="flex flex-wrap gap-3 pt-2">
               <button
                 type="button"
-                onClick={handleAddToCart}
+                disabled={!product.inStock} onClick={handleAddToCart}
                 className="flex-1 min-w-[200px] h-12 px-6 rounded-full bg-foreground text-white text-sm font-semibold hover:bg-accent-hover inline-flex items-center justify-center gap-2 btn-press"
               >
                 <Plus className="h-4 w-4" />
-                Add to Bag · ${(unitPrice + (includeInstall ? product.installationFee : 0)).toLocaleString()}
+                {product.inStock ? "Add to Bag" : "Out of stock"} / ${(unitPrice + (includeInstall ? product.installationFee : 0)).toLocaleString()}
               </button>
               <button
                 type="button"

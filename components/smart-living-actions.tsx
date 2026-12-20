@@ -12,8 +12,10 @@ export function SmartLivingActions({ kit }: { kit: SmartLivingKit }) {
     <div className="flex flex-wrap items-center gap-2.5 pt-3">
       <button
         type="button"
+        disabled={kit.inStock === false}
         onClick={() => {
           addItem({
+      priceKes: kit.priceKes, installationKes: kit.installationKes, installationFee: kit.installationFee,
             id: kit.id,
             sku: kit.sku,
             name: kit.name,
@@ -30,7 +32,7 @@ export function SmartLivingActions({ kit }: { kit: SmartLivingKit }) {
         className="inline-flex h-10 px-4 items-center gap-1.5 rounded-full bg-foreground text-white text-xs font-semibold hover:bg-accent-hover btn-press"
       >
         <Plus className="h-3.5 w-3.5" />
-        Reserve · ${kit.price.toLocaleString()}
+        {kit.inStock === false ? "Out of stock" : "Reserve"} / ${kit.price.toLocaleString()}
       </button>
       <button
         type="button"

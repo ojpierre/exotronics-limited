@@ -3,11 +3,12 @@
 import { useState, useMemo, useEffect } from "react"
 import { useSearchParams } from "next/navigation"
 import { Search, ArrowLeftRight } from "lucide-react"
-import { hardwareProducts, hardwareCategories, type HardwareCategory } from "@/lib/catalog"
+import { hardwareCategories, type HardwareCategory } from "@/lib/catalog"
 import { HardwareCard } from "./hardware-card"
 import { useStore } from "@/lib/cart-context"
 
 export function HardwareCatalogView() {
+  const { catalog: { hardwareProducts } } = useStore()
   const searchParams = useSearchParams()
   const initialCategory = searchParams.get("category")
   const initialQuery = searchParams.get("q") ?? ""
@@ -46,7 +47,7 @@ export function HardwareCatalogView() {
     if (sortBy === "price-asc") return [...base].sort((a, b) => a.price - b.price)
     if (sortBy === "price-desc") return [...base].sort((a, b) => b.price - a.price)
     return base
-  }, [category, query, sortBy])
+  }, [category, query, sortBy, hardwareProducts])
 
   return (
     <div className="pt-[74px]">

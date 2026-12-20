@@ -1,3 +1,5 @@
+import { readCatalog } from "@/lib/shop-catalog"
+export const dynamic = "force-dynamic"
 import type React from "react"
 import type { Metadata } from "next"
 import { Plus_Jakarta_Sans, DM_Sans } from "next/font/google"
@@ -28,7 +30,7 @@ export const metadata: Metadata = {
     "Commercial laptops, enterprise printers, smart living kits, and certified Oracle, SAP, and Xero installation under one roof.",
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
@@ -37,7 +39,7 @@ export default function RootLayout({
     <html lang="en" className={`${jakarta.variable} ${dmSans.variable}`}>
       <body className="font-sans antialiased bg-background text-foreground min-h-screen overflow-x-clip">
         <Providers>
-          <StoreProvider>
+          <StoreProvider catalog={await readCatalog()}>
             <SmoothScrollProvider>{children}</SmoothScrollProvider>
             <Toaster position="bottom-right" richColors={false} />
           </StoreProvider>

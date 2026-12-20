@@ -5,10 +5,11 @@ import Link from "next/link"
 import { motion, AnimatePresence } from "framer-motion"
 import { X, ArrowLeftRight, Plus } from "lucide-react"
 import { useStore } from "@/lib/cart-context"
-import { getHardwareById, type HardwareProduct } from "@/lib/catalog"
+import { type HardwareProduct } from "@/lib/catalog"
 import { toast } from "sonner"
 
 export function CompareBar() {
+  const { catalog: { hardwareProducts } } = useStore()
   const {
     compareIds,
     toggleCompare,
@@ -20,11 +21,13 @@ export function CompareBar() {
   } = useStore()
 
   const selected = compareIds
-    .map((id) => getHardwareById(id))
+    .map((id) => hardwareProducts.find(p => p.id === id))
     .filter((item): item is HardwareProduct => Boolean(item))
 
   const handleAdd = (item: HardwareProduct) => {
+    if (!item.inStock) return toast.error("Out of stock")
     addItem({
+      priceKes: item.priceKes, installationKes: item.installationKes,
       id: item.id,
       sku: item.sku,
       name: item.name,

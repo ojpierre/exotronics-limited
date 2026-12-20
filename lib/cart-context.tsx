@@ -2,7 +2,12 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react"
 
+type Catalog = Awaited<ReturnType<typeof import("./shop-catalog").readCatalog>>
+
 export interface CartItem {
+  /** Whole-shilling amounts charged at checkout; prices shown to shoppers stay in USD. */
+  priceKes?: number
+  installationKes?: number
   id: string
   sku?: string
   name: string
@@ -33,6 +38,7 @@ export interface QuoteBrief {
 }
 
 interface StoreContextValue {
+  catalog: Catalog
   // Hardware Cart
   items: CartItem[]
   addItem: (item: Omit<CartItem, "quantity">) => void
@@ -74,7 +80,7 @@ function getItemKey(item: Pick<CartItem, "id" | "selectedConfig" | "selectedFini
 
 const STORAGE_KEY = "exotronics-store-v1"
 
-export function StoreProvider({ children }: { children: React.ReactNode }) {
+export function StoreProvider({ children, catalog }: { children: React.ReactNode; catalog: Catalog }) {
   const [items, setItems] = useState<CartItem[]>([])
   const [quotes, setQuotes] = useState<QuoteBrief[]>([])
   const [compareIds, setCompareIds] = useState<string[]>([])
@@ -88,7 +94,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const saved = window.localStorage.getItem(STORAGE_KEY)
       if (saved) {
         const parsed = JSON.parse(saved)
-        if (Array.isArray(parsed.items)) setItems(parsed.items)
+        // Refresh saved bags against the current catalog so a rate or price change is shown before payment.
+        const products = [...catalog.hardwareProducts, ...catalog.smartLivingKits]
+        const live = products.some(p => p.priceKes !== undefined)
+        if (Array.isArray(parsed.items)) setItems(parsed.items.flatMap((item: CartItem) => {
+          const p = products.find(p => p.id === item.id)
+          if (!p || live !== (item.priceKes !== undefined)) return []
+          return [{ ...item, price: p.price, priceKes: p.priceKes,
+            installationFee: p.installationFee, installationKes: p.installationKes }]
+        }))
         if (Array.isArray(parsed.quotes)) setQuotes(parsed.quotes)
         if (Array.isArray(parsed.compareIds)) setCompareIds(parsed.compareIds)
       }
@@ -222,6 +236,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   return (
     <StoreContext.Provider
       value={{
+        catalog,
         items,
         addItem,
         removeItem,

@@ -15,6 +15,7 @@ export function HardwareCard({ product }: { product: HardwareProduct }) {
     e.preventDefault()
     e.stopPropagation()
     addItem({
+      priceKes: product.priceKes, installationKes: product.installationKes,
       id: product.id,
       sku: product.sku,
       name: product.name,
@@ -48,7 +49,7 @@ export function HardwareCard({ product }: { product: HardwareProduct }) {
         {/* Minimal Floating Quick-Add Pill */}
         <button
           type="button"
-          onClick={handleQuickAdd}
+          disabled={!product.inStock} onClick={handleQuickAdd}
           aria-label={`Add ${product.name} to bag`}
           className="absolute bottom-3 right-3 h-9 px-3.5 rounded-full bg-white/95 backdrop-blur-sm text-foreground text-xs font-semibold shadow-sm inline-flex items-center gap-1 hover:bg-foreground hover:text-white transition-colors btn-press"
         >
@@ -84,7 +85,7 @@ export function HardwareCard({ product }: { product: HardwareProduct }) {
 
         <div className="flex items-center justify-between pt-1">
           <span className="text-[15px] font-bold tabular-nums text-foreground">
-            ${product.price.toLocaleString()}
+            {!product.inStock && "Sold out / "}${product.price.toLocaleString()}
           </span>
           <div className="flex items-center gap-1.5" aria-label="Available finishes">
             {product.finishes.map((fin) => (

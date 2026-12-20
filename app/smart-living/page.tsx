@@ -3,11 +3,12 @@ import { Check } from "lucide-react"
 import { SiteShell } from "@/components/site-shell"
 import { SmartLivingActions } from "@/components/smart-living-actions"
 import { SoftwareQuoteTrigger } from "@/components/software-quote-trigger"
-import { smartLivingKits } from "@/lib/catalog"
+import { readCatalog } from "@/lib/shop-catalog"
 
 const kitBg = ["#efeae4", "#e4edf7", "#e4efe6"]
 
-export default function SmartLivingPage() {
+export default async function SmartLivingPage() {
+  const { smartLivingKits } = await readCatalog()
   return (
     <SiteShell>
       <div className="pt-[74px]">
@@ -43,6 +44,7 @@ export default function SmartLivingPage() {
                     </div>
                     <p className="text-xs font-medium text-foreground/65">{kit.coverage} · {kit.installDays}</p>
                     <h3 className="text-2xl font-bold mt-1">{kit.name}</h3>
+                    <p className="mt-2 text-sm">{kit.summary}</p>
                     <p className="text-2xl font-extrabold tabular-nums mt-2">${kit.price.toLocaleString()}</p>
                     <ul className="mt-4 space-y-2 text-xs text-foreground/80">
                       {kit.includes.map((inc) => (

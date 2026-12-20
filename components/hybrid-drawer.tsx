@@ -20,7 +20,6 @@ export function HybridDrawer() {
     total,
     itemCount,
     quotes,
-    addQuoteBrief,
     removeQuoteBrief,
     clearQuotes,
     isDrawerOpen,
@@ -35,24 +34,38 @@ export function HybridDrawer() {
   const [notes, setNotes] = useState("")
   const [submittedRef, setSubmittedRef] = useState<string | null>(null)
 
-  const handleQuoteSubmit = (e: React.FormEvent) => {
+  const [sending, setSending] = useState(false)
+  const [key, setKey] = useState("")
+  const currency = "$"
+  const handleQuoteSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!workEmail.trim() || !fullName.trim()) {
       toast.error("Please enter your name and email.")
       return
     }
-    const refId = `EXO-${Math.floor(100000 + Math.random() * 900000)}`
-    setSubmittedRef(refId)
-    if (quotes.length === 0) {
-      addQuoteBrief({
-        serviceType,
-        title: `${serviceType} Consultation`,
-        notes: notes.trim() || undefined,
-        source: "Quote Drawer",
+    if (sending) return
+    setSending(true)
+    const requestKey = key || crypto.randomUUID()
+    setKey(requestKey)
+    const briefs = quotes.length ? quotes.map(q => ({
+      ...q, notes: [q.notes, notes.trim()].filter(Boolean).join("\n"),
+    })) : [{ serviceType, title: serviceType + " consultation", notes }]
+    try {
+      const res = await fetch("/api/quotes", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key: requestKey, name: fullName, email: workEmail, briefs }),
       })
+      const data = await res.json()
+      if (!res.ok) return toast.error(data.error)
+      setSubmittedRef(data.ids.join(", "))
+      setKey("")
+      clearQuotes()
+      setNotes("")
+    } catch {
+      toast.error("Could not confirm your request. Please try again.")
+    } finally {
+      setSending(false)
     }
-    toast.success("Request sent. An engineer replies within 24 hours.")
-    setNotes("")
   }
 
   return (
@@ -153,7 +166,7 @@ export function HybridDrawer() {
                                   <span className="px-2 text-xs font-semibold tabular-nums">{item.quantity}</span>
                                   <button type="button" onClick={() => increment(key)} aria-label="Increase" className="p-1.5"><Plus className="h-3 w-3" /></button>
                                 </div>
-                                <span className="text-sm font-bold tabular-nums">${(item.price * item.quantity).toLocaleString()}</span>
+                                <span className="text-sm font-bold tabular-nums">{currency}{(item.price * item.quantity).toLocaleString()}</span>
                               </div>
                             </div>
                           </div>
@@ -164,7 +177,7 @@ export function HybridDrawer() {
                                 <Wrench className="h-3.5 w-3.5 text-muted-foreground" />
                                 Add on-site setup
                               </span>
-                              <span className="font-semibold tabular-nums">+${(item.installationFee * item.quantity).toLocaleString()}</span>
+                              <span className="font-semibold tabular-nums">+{currency}{(item.installationFee * item.quantity).toLocaleString()}</span>
                             </label>
                           ) : null}
                         </div>
@@ -183,7 +196,7 @@ export function HybridDrawer() {
                   </p>
                   <button
                     type="button"
-                    onClick={() => { clearQuotes(); setSubmittedRef(null); closeDrawer() }}
+                    onClick={() => { setSubmittedRef(null); closeDrawer() }}
                     className="h-10 px-6 rounded-full bg-foreground text-white text-xs font-semibold"
                   >
                     Done
@@ -208,7 +221,7 @@ export function HybridDrawer() {
                   )}
 
                   <form id="hybrid-quote-form" onSubmit={handleQuoteSubmit} className="space-y-3.5">
-                    <select
+                    {!quotes.length && <select
                       value={serviceType}
                       onChange={(e) => setServiceType(e.target.value as QuoteBrief["serviceType"])}
                       className="w-full h-11 px-4 rounded-2xl bg-secondary border border-border text-base sm:text-sm outline-none"
@@ -218,7 +231,7 @@ export function HybridDrawer() {
                       <option value="Oracle Solutions">Oracle Solutions</option>
                       <option value="Smart Home Walkthrough">Smart Home Walkthrough</option>
                       <option value="Custom Infrastructure">Bulk Hardware / Fleet Quote</option>
-                    </select>
+                    </select>}
                     <input
                       type="text"
                       required
@@ -252,18 +265,19 @@ export function HybridDrawer() {
                 <div className="space-y-1 text-sm">
                   <div className="flex justify-between text-muted-foreground">
                     <span>Subtotal</span>
-                    <span className="tabular-nums">${hardwareSubtotal.toLocaleString()}</span>
+                    <span className="tabular-nums">{currency}{hardwareSubtotal.toLocaleString()}</span>
                   </div>
                   {installationTotal > 0 && (
                     <div className="flex justify-between text-muted-foreground">
                       <span>On-site setup</span>
-                      <span className="tabular-nums">${installationTotal.toLocaleString()}</span>
+                      <span className="tabular-nums">{currency}{installationTotal.toLocaleString()}</span>
                     </div>
                   )}
                   <div className="flex justify-between font-bold text-base pt-2 border-t border-border">
                     <span>Total</span>
-                    <span className="tabular-nums">${total.toLocaleString()}</span>
+                    <span className="tabular-nums">{currency}{total.toLocaleString()}</span>
                   </div>
+                  <p className="text-xs text-muted-foreground pt-1">Paid in KES by M-Pesa. You will see the shilling total and delivery fee at checkout.</p>
                 </div>
                 <Link
                   href="/checkout"
@@ -280,7 +294,7 @@ export function HybridDrawer() {
               <div className="p-6 border-t border-border space-y-2">
                 <button
                   type="submit"
-                  form="hybrid-quote-form"
+                  disabled={sending} form="hybrid-quote-form"
                   className="w-full h-12 rounded-full bg-foreground text-white text-sm font-semibold hover:bg-accent-hover btn-press"
                 >
                   Get Quote Within 24 Hours

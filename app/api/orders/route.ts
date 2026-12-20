@@ -1,49 +1,60 @@
 import { NextResponse } from "next/server"
+import { eq, sql } from "drizzle-orm"
 import { auth } from "@/auth"
+import { allowAuthRequest } from "@/lib/auth-limits"
 import { db } from "@/lib/db"
-import { orders, orderItems } from "@/lib/db/schema"
-import crypto from "crypto"
+import { orders } from "@/lib/db/schema"
+import { readCatalog } from "@/lib/shop-catalog"
+import { checkoutSchema, priceOrder } from "@/lib/checkout"
+import { digest } from "@/lib/order-access"
+
+const error = (message: string, status: number) => NextResponse.json({ error: message }, { status })
 
 export async function POST(req: Request) {
-  try {
-    const session = await auth()
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-
-    const body = await req.json()
-    const { items, totalUsd, shippingAddress, paystackReference } = body
-
-    if (!items || !items.length) {
-      return NextResponse.json({ error: "No items provided" }, { status: 400 })
-    }
-
-    const orderId = crypto.randomUUID()
-
-    // Insert the order
-    await db.insert(orders).values({
-      id: orderId,
-      userId: session.user.id,
-      totalUsd,
-      paystackReference,
-      shippingAddress,
-      status: "PROCESSING" // Payment is successful, so it's processing
+  if (!req.headers.get("content-type")?.startsWith("application/json") ||
+      (req.headers.has("origin") && req.headers.get("origin") !== new URL(req.url).origin)) {
+    return error("Invalid checkout request.", 403)
+  }
+  const input = checkoutSchema.safeParse(await req.json().catch(() => null))
+  if (!input.success) return error("Check your address, Kenyan mobile number and cart.", 400)
+  const { key, name, email, phone, address } = input.data
+  const catalog = await readCatalog()
+  if (!catalog.enabled || catalog.shipping === null) return error("Online payments are not available yet.", 503)
+  const userId = (await auth())?.user?.id ?? null
+  const checkoutKey = digest(JSON.stringify([userId, key]))
+  const guestHash = userId ? null : digest(key)
+  function confirmation(id: string) {
+    const response = NextResponse.json({ id })
+    if (!userId) response.cookies.set("guest-" + id, key, {
+      httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", maxAge: 86400, path: "/",
     })
-
-    // Insert all order items
-    const orderItemsData = items.map((item: any) => ({
-      id: crypto.randomUUID(),
-      orderId,
-      productName: item.name,
-      quantity: String(item.quantity),
-      priceUsd: String(item.price),
-    }))
-
-    await db.insert(orderItems).values(orderItemsData)
-
-    return NextResponse.json({ success: true, orderId })
-  } catch (error) {
-    console.error("Failed to create order", error)
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 })
+    return response
+  }
+  async function existing() {
+    const [row] = await db.select({ id: orders.id }).from(orders).where(eq(orders.checkoutKey, checkoutKey))
+    return row?.id
+  }
+  try {
+    const previous = await existing()
+    if (previous) return confirmation(previous)
+    if (!await allowAuthRequest("checkout", email, req.headers, 6)) return error("Please wait before placing another order.", 429)
+    const id = "EX-" + crypto.randomUUID().replaceAll("-", "").slice(0,16).toUpperCase()
+    let priced
+    try { priced = priceOrder(input.data, catalog) }
+    catch { return error("An item, option or price changed. Refresh and update your bag.", 409) }
+    await db.batch([
+      db.insert(orders).values({
+        id, userId, guestHash, checkoutKey, customerName: name, email, phone, shippingAddress: address,
+        totalKes: priced.total, shippingKes: catalog.shipping, expiresAt: sql`now() + interval '20 minutes'`,
+      }),
+      db.execute(sql`SELECT reserve_lines(${id},${JSON.stringify(priced.lines)}::jsonb)`),
+    ])
+    return confirmation(id)
+  } catch (err) {
+    const previous = await existing().catch(() => null)
+    if (previous) return confirmation(previous)
+    return String(err).includes("cart_changed")
+      ? error("Stock or prices changed. Update your bag before trying again.",409)
+      : error("Order could not be saved. Retry with this same bag.",503)
   }
 }
