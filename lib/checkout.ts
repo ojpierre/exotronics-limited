@@ -1,6 +1,10 @@
 import { z } from "zod"
 import type { HardwareProduct, SmartLivingKit } from "./catalog"
 
+/** Safaricom's ceiling for one M-Pesa payment: a larger STK push would reserve stock and then fail. */
+export const MPESA_MAX_KES = 250_000
+export class OverLimitError extends Error {}
+
 export const checkoutSchema = z.object({
   key: z.string().uuid(),
   name: z.string().trim().min(2).max(150),
@@ -41,5 +45,6 @@ export function priceOrder(input: z.infer<typeof checkoutSchema>, catalog: {
       install: !!item.includeInstallation, fee, options: [item.selectedConfig,item.selectedFinish].filter(Boolean).join(" / ") }
   })
   if (total !== input.total) throw new Error("Total changed")
+  if (total > MPESA_MAX_KES) throw new OverLimitError("Over M-Pesa limit")
   return { lines, total }
 }

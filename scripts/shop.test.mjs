@@ -2,7 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { PGlite } from "@electric-sql/pglite"
-import { checkoutSchema, priceOrder } from "../lib/checkout.ts"
+import { checkoutSchema, MPESA_MAX_KES, OverLimitError, priceOrder } from "../lib/checkout.ts"
 import { hardwareProducts, smartLivingKits } from "../lib/catalog.ts"
 
 test("checkout uses catalog amounts, approved options and KES only", () => {
@@ -18,6 +18,12 @@ test("checkout uses catalog amounts, approved options and KES only", () => {
     assert.throws(() => priceOrder({...data, items:[{...data.items[0],...changes}]},catalog))
   }
   assert.throws(() => priceOrder({...data,total:1},catalog))
+  // 2 x 124,950 + 100 delivery is exactly the M-Pesa ceiling; adding installation goes over it.
+  const big = { hardwareProducts:[{ ...p, priceKes:124_950 }], smartLivingKits:[], shipping:100 }
+  const atLimit = {...data, total:MPESA_MAX_KES, items:[{...data.items[0], price:124_950, includeInstallation:false, installationFee:undefined}]}
+  assert.equal(priceOrder(atLimit,big).total, MPESA_MAX_KES)
+  const over = {...atLimit, total:MPESA_MAX_KES+100, items:[{...atLimit.items[0], includeInstallation:true, installationFee:50}]}
+  assert.throws(() => priceOrder(over,big), OverLimitError)
   assert.throws(() => priceOrder(data,{...catalog,hardwareProducts}))
   const all = [...hardwareProducts,...smartLivingKits]
   for (const field of ["id","sku"]) assert.equal(new Set(all.map(p=>p[field])).size,all.length)

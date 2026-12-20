@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { SiteShell } from "@/components/site-shell"
 import { getItemKey, useStore } from "@/lib/cart-context"
+import { MPESA_MAX_KES } from "@/lib/checkout"
 
 const money = (value: number) => "KES " + value.toLocaleString("en-KE")
 const usd = (value: number) => "$" + value.toLocaleString("en-US")
@@ -100,10 +101,11 @@ export default function CheckoutPage({ addresses }: { addresses: { id: string; l
     installationFee: i.installationFee ? i.installationKes : undefined }))
   const goods = kesItems.reduce((sum, i) => sum + (i.price + (i.includeInstallation ? i.installationFee ?? 0 : 0)) * i.quantity, 0)
   const due = goods + (catalog.shipping ?? 0)
+  const overLimit = ready && due > MPESA_MAX_KES
 
   async function reserve(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (busy || !ready) return
+    if (busy || !ready || overLimit) return
     setBusy(true)
     setError("")
     try {
@@ -166,8 +168,9 @@ export default function CheckoutPage({ addresses }: { addresses: { id: string; l
               <label className="block">Mobile number<input className={field} name="phone" type="tel" required value={phone} onChange={e => setPhone(e.target.value)} placeholder="0712345678" pattern="(0|[+]?254)[17][0-9]{8}" autoComplete="tel"/></label>
               <label className="block">Town and delivery address<textarea className={field} required minLength={5} name="address" value={address} onChange={e => setAddress(e.target.value)} autoComplete="street-address"/></label>
               {!ready && <p>Online payment is not available. No order has been placed.</p>}
+              {overLimit && <p role="alert" className="rounded-2xl bg-pastel-sky p-4 text-sm">M-Pesa accepts up to {money(MPESA_MAX_KES)} per payment. Remove items to pay online, or <button type="button" className="underline font-semibold" onClick={() => openDrawer("quotes")}>request a quote</button> and we will arrange a bank transfer.</p>}
               {error && <p role="alert" className="text-red-700">{error}</p>}
-              <button className={button} disabled={!ready || busy}>{busy ? "Reserving..." : "Reserve for 20 minutes and continue"}</button>
+              <button className={button} disabled={!ready || overLimit || busy}>{busy ? "Reserving..." : "Reserve for 20 minutes and continue"}</button>
             </form>
           </div>}
         </>}

@@ -5,7 +5,7 @@ import { allowAuthRequest } from "@/lib/auth-limits"
 import { db } from "@/lib/db"
 import { orders } from "@/lib/db/schema"
 import { readCatalog } from "@/lib/shop-catalog"
-import { checkoutSchema, priceOrder } from "@/lib/checkout"
+import { checkoutSchema, MPESA_MAX_KES, OverLimitError, priceOrder } from "@/lib/checkout"
 import { digest } from "@/lib/order-access"
 
 const error = (message: string, status: number) => NextResponse.json({ error: message }, { status })
@@ -41,7 +41,10 @@ export async function POST(req: Request) {
     const id = "EX-" + crypto.randomUUID().replaceAll("-", "").slice(0,16).toUpperCase()
     let priced
     try { priced = priceOrder(input.data, catalog) }
-    catch { return error("An item, option or price changed. Refresh and update your bag.", 409) }
+    catch (err) {
+      if (err instanceof OverLimitError) return error(`M-Pesa accepts up to KES ${MPESA_MAX_KES.toLocaleString("en-KE")} per payment. Reduce your bag or request a quote.`, 422)
+      return error("An item, option or price changed. Refresh and update your bag.", 409)
+    }
     await db.batch([
       db.insert(orders).values({
         id, userId, guestHash, checkoutKey, customerName: name, email, phone, shippingAddress: address,
