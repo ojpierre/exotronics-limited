@@ -7,7 +7,9 @@ import { Label } from "@/components/ui/label"
 import { updateProfile } from "@/app/actions/account"
 import { toast } from "sonner"
 
-export function ProfileForm({ user }: { user: any }) {
+type Profile = { name: string; email: string; phone: string | null; birthday: string | null }
+
+export function ProfileForm({ user }: { user: Profile }) {
   const [isPending, setIsPending] = useState(false)
 
   async function action(formData: FormData) {
@@ -15,7 +17,7 @@ export function ProfileForm({ user }: { user: any }) {
     try {
       await updateProfile(formData)
       toast.success("Profile updated successfully")
-    } catch (err) {
+    } catch {
       toast.error("Failed to update profile")
     } finally {
       setIsPending(false)
@@ -64,7 +66,7 @@ export function ProfileForm({ user }: { user: any }) {
           name="email"
           type="email"
           defaultValue={user.email}
-          required
+          readOnly
           className="mt-2 border-border/50 focus:border-foreground"
         />
       </div>

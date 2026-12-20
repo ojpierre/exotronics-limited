@@ -2,14 +2,15 @@
 
 import { useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
-import { Plus, MapPin, Edit2, Trash2, X } from "lucide-react"
+import { Plus, MapPin, Trash2, X } from "lucide-react"
+import type { addresses as addressTable } from "@/lib/db/schema"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { addAddress, deleteAddress } from "@/app/actions/account"
 import { toast } from "sonner"
 
-export function AddressesList({ addresses }: { addresses: any[] }) {
+export function AddressesList({ addresses }: { addresses: (typeof addressTable.$inferSelect)[] }) {
   const [selectedAddress, setSelectedAddress] = useState<string | null>(
     addresses.find(a => a.isDefault === "true")?.id || addresses[0]?.id || null
   )
@@ -22,7 +23,7 @@ export function AddressesList({ addresses }: { addresses: any[] }) {
       await addAddress(formData)
       toast.success("Address added successfully")
       setIsAdding(false)
-    } catch (err) {
+    } catch {
       toast.error("Failed to add address")
     } finally {
       setIsPending(false)
@@ -34,7 +35,7 @@ export function AddressesList({ addresses }: { addresses: any[] }) {
       try {
         await deleteAddress(id)
         toast.success("Address deleted")
-      } catch (err) {
+      } catch {
         toast.error("Failed to delete address")
       }
     }
@@ -166,16 +167,6 @@ export function AddressesList({ addresses }: { addresses: any[] }) {
             </div>
 
             <div className="flex gap-4 mt-6 ml-7">
-              <button 
-                className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  alert("Edit functionality not implemented in demo")
-                }}
-              >
-                <Edit2 className="h-3 w-3" />
-                Edit
-              </button>
               <button 
                 onClick={(e) => {
                   e.stopPropagation()

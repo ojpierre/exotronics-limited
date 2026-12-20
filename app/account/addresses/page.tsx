@@ -1,21 +1,17 @@
-import { Navigation } from "@/components/navigation"
+﻿import { Navigation } from "@/components/navigation"
 import { PremiumFooter } from "@/components/premium-footer"
 import { AccountSidebar } from "@/components/account-sidebar"
 import { AddressesList } from "@/components/addresses-list"
-import { auth } from "@/auth"
+import { requireUser } from "@/lib/auth-guards"
 import { db } from "@/lib/db"
 import { addresses } from "@/lib/db/schema"
 import { eq, desc } from "drizzle-orm"
-import { redirect } from "next/navigation"
+
 
 export default async function AddressesPage() {
-  const session = await auth()
-  
-  if (!session?.user?.id) {
-    redirect("/login")
-  }
+  const user = await requireUser("/account/addresses")
 
-  const userAddresses = await db.select().from(addresses).where(eq(addresses.userId, session.user.id)).orderBy(desc(addresses.createdAt))
+  const userAddresses = await db.select().from(addresses).where(eq(addresses.userId, user.id)).orderBy(desc(addresses.createdAt))
 
   return (
     <>

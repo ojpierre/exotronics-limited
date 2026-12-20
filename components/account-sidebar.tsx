@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { User, Package, MapPin, Settings, LogOut } from "lucide-react"
 import { motion } from "framer-motion"
+import { signOut, useSession } from "next-auth/react"
 
 const accountLinks = [
   { href: "/account/profile", label: "Profile", icon: User },
@@ -14,6 +15,7 @@ const accountLinks = [
 
 export function AccountSidebar() {
   const pathname = usePathname()
+  const { data: session } = useSession()
 
   return (
     <aside className="w-full lg:w-64 flex-shrink-0">
@@ -40,7 +42,8 @@ export function AccountSidebar() {
             </Link>
           )
         })}
-        <button className="flex items-center gap-3 px-4 py-3 text-sm tracking-wide text-muted-foreground hover:text-foreground transition-colors w-full">
+        {session?.user.role === "ADMIN" && <Link className="block px-4 py-3 text-sm font-semibold" href="/admin">Manage shop</Link>}
+        <button onClick={() => signOut({ redirectTo: "/" })} className="flex items-center gap-3 px-4 py-3 text-sm tracking-wide text-muted-foreground hover:text-foreground transition-colors w-full">
           <LogOut className="h-4 w-4 stroke-[1.5]" />
           Sign Out
         </button>

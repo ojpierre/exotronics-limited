@@ -1,92 +1,49 @@
-"use server"
+﻿"use server"
 
-import { auth } from "@/auth"
 import { db } from "@/lib/db"
 import { users, addresses } from "@/lib/db/schema"
+import { requireUser } from "@/lib/auth-guards"
 import { eq, and } from "drizzle-orm"
-import crypto from "crypto"
 import { revalidatePath } from "next/cache"
+import { z } from "zod"
+
+const field = z.string().trim().min(1).max(255)
+const phone = z.string().trim().max(32)
 
 export async function updateProfile(formData: FormData) {
-  const session = await auth()
-  if (!session?.user?.id) {
-    throw new Error("Unauthorized")
-  }
-
-  const firstName = formData.get("firstName") as string || ""
-  const lastName = formData.get("lastName") as string || ""
-  const name = `${firstName} ${lastName}`.trim()
-  const email = formData.get("email") as string
-  const phone = formData.get("phone") as string
-  const birthday = formData.get("birthday") as string
-
-  await db
-    .update(users)
-    .set({
-      name,
-      email,
-      phone,
-      birthday,
-      updatedAt: new Date()
-    })
-    .where(eq(users.id, session.user.id))
-
+  const user = await requireUser()
+  const first = field.parse(formData.get("firstName"))
+  const last = z.string().trim().max(255).parse(formData.get("lastName"))
+  const name = field.min(2).parse(first + " " + last)
+  const birthday = z.union([z.literal(""), z.string().date()]).parse(formData.get("birthday"))
+  await db.update(users).set({
+    name, phone: phone.parse(formData.get("phone")), birthday: birthday || null, updatedAt: new Date(),
+  }).where(eq(users.id, user.id))
   revalidatePath("/account/profile")
-  return { success: true }
 }
 
 export async function addAddress(formData: FormData) {
-  const session = await auth()
-  if (!session?.user?.id) {
-    throw new Error("Unauthorized")
-  }
-
-  const label = formData.get("label") as string
-  const name = formData.get("name") as string
-  const street = formData.get("street") as string
-  const city = formData.get("city") as string
-  const state = formData.get("state") as string
-  const zip = formData.get("zip") as string
-  const country = formData.get("country") as string
-  const phone = formData.get("phone") as string
+  const user = await requireUser()
+  const fields = z.object({
+    label: field, name: field, street: field, city: field, state: field, zip: field, country: field, phone,
+  }).parse(Object.fromEntries(formData))
   const isDefault = formData.get("isDefault") === "true"
-
-  if (isDefault) {
-    // Unset current default
-    await db
-      .update(addresses)
-      .set({ isDefault: "false" })
-      .where(eq(addresses.userId, session.user.id))
-  }
-
-  await db.insert(addresses).values({
-    id: crypto.randomUUID(),
-    userId: session.user.id,
-    label,
-    name,
-    street,
-    city,
-    state,
-    zip,
-    country,
-    phone,
-    isDefault: isDefault ? "true" : "false"
+  const insert = db.insert(addresses).values({
+    ...fields, id: crypto.randomUUID(), userId: user.id, isDefault: String(isDefault),
   })
-
+  if (isDefault) {
+    await db.batch([
+      db.update(addresses).set({ isDefault: "false" }).where(eq(addresses.userId, user.id)),
+      insert,
+    ])
+  } else {
+    await insert
+  }
   revalidatePath("/account/addresses")
-  return { success: true }
 }
 
 export async function deleteAddress(addressId: string) {
-  const session = await auth()
-  if (!session?.user?.id) {
-    throw new Error("Unauthorized")
-  }
-
-  await db
-    .delete(addresses)
-    .where(and(eq(addresses.id, addressId), eq(addresses.userId, session.user.id)))
-
+  const user = await requireUser()
+  await db.delete(addresses).where(and(eq(addresses.id, addressId), eq(addresses.userId, user.id)))
   revalidatePath("/account/addresses")
-  return { success: true }
 }

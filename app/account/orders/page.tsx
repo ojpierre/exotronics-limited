@@ -1,30 +1,24 @@
-import { Navigation } from "@/components/navigation"
+﻿import { Navigation } from "@/components/navigation"
 import { PremiumFooter } from "@/components/premium-footer"
 import { AccountSidebar } from "@/components/account-sidebar"
 import { OrdersList } from "@/components/orders-list"
-import { auth } from "@/auth"
+import { requireUser } from "@/lib/auth-guards"
 import { db } from "@/lib/db"
 import { orders, orderItems } from "@/lib/db/schema"
-import { eq, desc } from "drizzle-orm"
-import { redirect } from "next/navigation"
+import { eq, desc, inArray } from "drizzle-orm"
 
 export default async function OrdersPage() {
-  const session = await auth()
-  
-  if (!session?.user?.id) {
-    redirect("/login")
-  }
+  const user = await requireUser("/account/orders")
 
-  // Fetch orders
-  const userOrders = await db.select().from(orders).where(eq(orders.userId, session.user.id)).orderBy(desc(orders.createdAt))
-  
-  // Fetch items for those orders
-  const enrichedOrders = await Promise.all(userOrders.map(async (order) => {
-    const items = await db.select().from(orderItems).where(eq(orderItems.orderId, order.id))
-    return {
-      ...order,
-      items
-    }
+  const userOrders = await db.select({
+    id: orders.id, createdAt: orders.createdAt, status: orders.status, paymentStatus: orders.paymentStatus,
+    tracking: orders.tracking, totalKes: orders.totalKes, totalUsd: orders.totalUsd,
+    shippingAddress: orders.shippingAddress, shippingKes: orders.shippingKes, expiresAt: orders.expiresAt,
+  }).from(orders).where(eq(orders.userId, user.id)).orderBy(desc(orders.createdAt))
+  const items = userOrders.length ? await db.select().from(orderItems)
+    .where(inArray(orderItems.orderId, userOrders.map(order => order.id))) : []
+  const enrichedOrders = userOrders.map(order => ({
+    ...order, items: items.filter(item => item.orderId === order.id),
   }))
 
   return (
