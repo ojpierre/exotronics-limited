@@ -61,7 +61,7 @@ In [Resend Domains](https://resend.com/domains), verify a sender domain using th
 Verified live on exotronics.co.ke with two KES 1 payments: STK prompt, PayHero callback, verification, PAID order, stock deduction, confirmation email, admin packing → shipped → delivered with status emails, and order tracking. Account registration, sign-in, profile, addresses, password change, sign-out and the admin/customer boundary pass in a real browser.
 
 - **PayHero callback format:** STK callbacks on the UBA channel arrive with M-Pesa style fields (`ExternalReference`, `CheckoutRequestID`, `ResultCode`, `MpesaReceiptNumber`, `ChannelID`), not the documented `User_Reference` body. Both are accepted. Callbacks are logged as `payhero_callback` (no phone, reference or amount) in Vercel logs.
-- **Order emails:** confirmation after verified payment, and updates when an order is packed, shipped (with tracking) or delivered. Set `SHOP_NOTIFY_EMAIL` to a real inbox to get a "New paid order" alert; it is unset until that inbox exists. Customer replies go to that address.
+- **Order emails:** confirmation after verified payment, and updates when an order is packed, shipped (with tracking) or delivered. "New paid order" alerts and customer replies go to `SHOP_NOTIFY_EMAIL`, set in Vercel production to the business Gmail inbox.
 - **Tracking:** every order email links to `/track` with a signed code; anyone can also look an order up with its number and checkout email. Addresses and phone numbers are never shown there.
 - **Test item:** `EX-TEST-001` (USD 0.01 = KES 1) is archived. Re-publish it under Admin → Products for future payment checks, then archive it again.
 
