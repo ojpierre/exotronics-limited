@@ -3,7 +3,6 @@
 import { useEffect, useState, type FormEvent } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { useSession } from "next-auth/react"
 import { SiteShell } from "@/components/site-shell"
 import { getItemKey, useStore } from "@/lib/cart-context"
 import { MPESA_MAX_KES } from "@/lib/checkout"
@@ -99,12 +98,14 @@ function PaymentPanel({ id }: { id: string }) {
   </section>
 }
 
-export default function CheckoutPage({ addresses }: { addresses: { id: string; label: string; address: string; phone: string | null }[] }) {
+export default function CheckoutPage({ addresses, customer }: {
+  addresses: { id: string; label: string; address: string; phone: string | null }[]
+  customer: { name: string; email: string } | null
+}) {
   const [address, setAddress] = useState("")
   const [phone, setPhone] = useState("")
   const id = useSearchParams().get("order")
   const router = useRouter()
-  const { data: session } = useSession()
   const { items, quotes, catalog, clearCart, openDrawer, toggleInstallation } = useStore()
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
@@ -165,9 +166,9 @@ export default function CheckoutPage({ addresses }: { addresses: { id: string; l
             </section>
             <form className={panel} onSubmit={reserve}>
               <h2 className="font-bold text-xl">Delivery details</h2>
-              {!session?.user && <p className="text-sm">Continue as a guest or <Link href="/login?returnTo=/checkout" className="underline">sign in</Link> to save this order.</p>}
-              <label className="block">Full name<input className={field} name="name" required minLength={2} defaultValue={session?.user?.name ?? ""} autoComplete="name"/></label>
-              <label className="block">Email<input className={field} name="email" type="email" required defaultValue={session?.user?.email ?? ""} autoComplete="email"/></label>
+              {!customer && <p className="text-sm">Continue as a guest or <Link href="/login?returnTo=/checkout" className="underline">sign in</Link> to save this order.</p>}
+              <label className="block">Full name<input className={field} name="name" required minLength={2} defaultValue={customer?.name ?? ""} autoComplete="name"/></label>
+              <label className="block">Email<input className={field} name="email" type="email" required defaultValue={customer?.email ?? ""} autoComplete="email"/></label>
               {!!addresses.length && <label className="block">Saved address
                 <select className={field} defaultValue="" onChange={e => {
                   const selected = addresses.find(a => a.id === e.target.value)
