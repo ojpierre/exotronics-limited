@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { emailSchema } from "@/lib/auth-validation"
+import { trackingUrl } from "@/lib/order-tracking"
 
 const kes = (value: number) => "KES " + value.toLocaleString("en-KE")
 
@@ -32,11 +33,8 @@ export async function sendEmail(to: string, subject: string, text: string, idemp
   }
 }
 
-/** Where the customer can follow the order: their account, or this browser's guest link. */
-export function orderLink(id: string, signedIn: boolean) {
-  const base = process.env.AUTH_URL || "https://exotronics.co.ke"
-  return new URL(signedIn ? "/account/orders" : "/checkout?order=" + encodeURIComponent(id), base).href
-}
+/** Signed tracking link: opens the order's status on any device without signing in. */
+export const orderLink = (id: string) => trackingUrl(id)
 
 /** Snapshot of an order for emails: what was bought, where it goes, what was paid. */
 export async function orderDetails(id: string) {
@@ -77,7 +75,7 @@ export async function sendStatusUpdate(id: string) {
   return sendEmail(order.email, `Exotronics order ${order.status.toLowerCase()} · ${order.id}`, [
     `Hi ${order.name || "there"},`, "", message(order.tracking), "",
     "Order " + order.id, ...order.summary, "", "Deliver to: " + order.address, "",
-    order.signedIn ? "View your order: " + orderLink(order.id, true)
-      : "Reply to this email if you have any questions about your order.",
+    "Track your order: " + orderLink(order.id),
+    "Questions? Just reply to this email.",
   ].join("\n"), `exotronics-status/${order.id}/${order.status}`)
 }

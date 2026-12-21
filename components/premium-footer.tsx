@@ -52,6 +52,7 @@ export function PremiumFooter() {
               <li><Link href="/solutions" className="hover:opacity-65">SLA & Warranty</Link></li>
               <li><Link href="/about" className="hover:opacity-65">About</Link></li>
               <li><Link href="/checkout" className="hover:opacity-65">Checkout</Link></li>
+              <li><Link href="/track" className="hover:opacity-65">Track order</Link></li>
             </ul>
           </div>
 

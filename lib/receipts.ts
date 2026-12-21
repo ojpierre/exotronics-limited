@@ -45,8 +45,8 @@ export async function sendReceipts(orderId?: string) {
       "Thank you for shopping with Exotronics. Your M-Pesa payment is confirmed and we have received your order.", "",
       "Order " + id, ...order.summary, receipt, "", "Deliver to: " + order.address, "",
       "We will email you when it is dispatched.",
-      order.signedIn ? "Follow your order: " + orderLink(id, true)
-        : "Track it from the browser you ordered on (" + orderLink(id, false) + "), or reply to this email.",
+      "Track your order any time: " + orderLink(id),
+      "Questions? Just reply to this email.",
     ].join("\n"), "exotronics-receipt/" + id)
     if (!delivered) continue
     await db.execute(sql`UPDATE receipt_queue SET sent_at = now() WHERE order_id = ${id} AND sent_at IS NULL`)

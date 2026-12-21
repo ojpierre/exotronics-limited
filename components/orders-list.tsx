@@ -1,7 +1,7 @@
 import Link from "next/link"
 import type { orders, orderItems } from "@/lib/db/schema"
 
-type Order = Pick<typeof orders.$inferSelect, "id" | "createdAt" | "paymentStatus" | "status" | "tracking" | "totalKes" | "totalUsd" | "shippingKes" | "shippingAddress" | "expiresAt"> & { items: (typeof orderItems.$inferSelect)[] }
+type Order = Pick<typeof orders.$inferSelect, "id" | "createdAt" | "paymentStatus" | "status" | "tracking" | "totalKes" | "totalUsd" | "shippingKes" | "shippingAddress" | "expiresAt"> & { items: (typeof orderItems.$inferSelect)[]; trackPath?: string | null }
 
 export function OrdersList({ orders }: { orders: Order[] }) {
   if (!orders.length) return <p>No orders yet. <Link className="underline" href="/hardware">Browse hardware</Link></p>
@@ -20,7 +20,10 @@ export function OrdersList({ orders }: { orders: Order[] }) {
       </div>)}
       <p>Delivery: {order.shippingAddress} {order.shippingKes !== null && " / " + (order.shippingKes ? money(order.shippingKes) : "free delivery")}</p>
       {order.tracking && <p>Tracking: {order.tracking}</p>}
-      {order.totalKes !== null && <Link href={"/checkout?order=" + encodeURIComponent(order.id)} className="inline-block underline mt-3">View payment details</Link>}
+      <div className="mt-3 flex flex-wrap gap-4">
+        {order.trackPath && <Link href={order.trackPath} className="underline font-semibold">Track this order</Link>}
+        {order.totalKes !== null && order.paymentStatus !== "PAID" && <Link href={"/checkout?order=" + encodeURIComponent(order.id)} className="underline">View payment details</Link>}
+      </div>
     </details>
   })}</div>
 }

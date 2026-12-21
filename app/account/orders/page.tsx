@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth-guards"
 import { db } from "@/lib/db"
 import { orders, orderItems } from "@/lib/db/schema"
 import { eq, desc, inArray } from "drizzle-orm"
+import { trackingCode } from "@/lib/order-tracking"
 
 export default async function OrdersPage() {
   const user = await requireUser("/account/orders")
@@ -19,6 +20,7 @@ export default async function OrdersPage() {
     .where(inArray(orderItems.orderId, userOrders.map(order => order.id))) : []
   const enrichedOrders = userOrders.map(order => ({
     ...order, items: items.filter(item => item.orderId === order.id),
+    trackPath: order.totalKes === null ? null : "/track?order=" + encodeURIComponent(order.id) + "&code=" + trackingCode(order.id),
   }))
 
   return (
