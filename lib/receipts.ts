@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm"
 import { db } from "@/lib/db"
-import { emailSchema } from "@/lib/auth-validation"
+import { orderDetails, orderLink, sendEmail } from "@/lib/email"
 
 // Claim a bounded batch in one statement. A crashed worker leaves its rows available
 // after the lease, and a repeated send uses the same provider idempotency key.
@@ -26,32 +26,31 @@ export async function sendReceipts(orderId?: string) {
   `)
   let sent = 0
   for (const row of rows) {
-    try {
-      const to = emailSchema.parse(row.email)
-      const result = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: "Bearer " + RESEND_API_KEY,
-          "Content-Type": "application/json",
-          "Idempotency-Key": "exotronics-receipt/" + row.order_id,
-        },
-        body: JSON.stringify({
-          from: AUTH_EMAIL_FROM, to: [to], subject: "Exotronics payment receipt · " + row.order_id,
-          text: [
-            "Thank you for shopping with Exotronics. Your M-Pesa payment is confirmed.",
-            "Order: " + row.order_id,
-            "Amount received: KES " + Number(row.total_kes).toLocaleString("en-KE"),
-            row.receipt ? "M-Pesa receipt: " + row.receipt : "PayHero reference: " + row.reference,
-          ].join("\n"),
-        }),
-        signal: AbortSignal.timeout(5000),
-      })
-      if (!result.ok || !(await result.json()).id) continue
-      await db.execute(sql`UPDATE receipt_queue SET sent_at = now() WHERE order_id = ${row.order_id} AND sent_at IS NULL`)
-      sent++
-    } catch {
-      // Leave the row unsent. Do not log the recipient or payment response.
-    }
+    const id = String(row.order_id)
+    const order = await orderDetails(id).catch(() => null)
+    if (!order) continue
+    const receipt = row.receipt ? "M-Pesa receipt: " + row.receipt : "PayHero reference: " + row.reference
+    // Alert the shop first and independently, so a bad customer address never hides a paid order.
+    // Retries reuse the idempotency key, so the owner gets one alert per order.
+    const owner = process.env.SHOP_NOTIFY_EMAIL
+    if (owner && !await sendEmail(owner, "New paid order · " + id + " · " + order.total, [
+      "A new order has been paid and is ready to pack.", "",
+      "Order " + id, ...order.summary, receipt, "",
+      "Customer: " + order.name + " · " + order.phone + " · " + order.email,
+      "Deliver to: " + order.address, "",
+      "Open in admin: " + new URL("/admin/orders?q=" + encodeURIComponent(id), process.env.AUTH_URL || "https://exotronics.co.ke").href,
+    ].join("\n"), "exotronics-owner/" + id)) console.error("Owner order alert not sent")
+    const delivered = await sendEmail(order.email, "Exotronics order confirmed · " + id, [
+      `Hi ${order.name || "there"},`, "",
+      "Thank you for shopping with Exotronics. Your M-Pesa payment is confirmed and we have received your order.", "",
+      "Order " + id, ...order.summary, receipt, "", "Deliver to: " + order.address, "",
+      "We will email you when it is dispatched.",
+      order.signedIn ? "Follow your order: " + orderLink(id, true)
+        : "Track it from the browser you ordered on (" + orderLink(id, false) + "), or reply to this email.",
+    ].join("\n"), "exotronics-receipt/" + id)
+    if (!delivered) continue
+    await db.execute(sql`UPDATE receipt_queue SET sent_at = now() WHERE order_id = ${id} AND sent_at IS NULL`)
+    sent++
   }
   return { configured: true, sent, failed: rows.length - sent }
 }

@@ -29,7 +29,7 @@ test("checkout uses catalog amounts, approved options and KES only", () => {
   for (const field of ["id","sku"]) assert.equal(new Set(all.map(p=>p[field])).size,all.length)
 })
 
-test("USD prices convert to KES at the stored rate and reprice when it changes", async t => {
+test("USD prices convert to the nearest KES at the stored rate and reprice when it changes", async t => {
   const db = new PGlite()
   t.after(() => db.close())
   for (const name of ["shop","payhero","fulfilment"]) await db.exec(readFileSync("scripts/"+name+".sql","utf8"))
@@ -37,9 +37,14 @@ test("USD prices convert to KES at the stored rate and reprice when it changes",
   await db.exec("INSERT INTO products(id,sku,name,image,category,description,price_usd,installation_usd) VALUES('u','u','U','/u.jpg','Laptops','U',10,3)")
   assert.deepEqual(await row(),{price_kes:null,installation_kes:0})
   await db.exec("UPDATE shop_settings SET usd_kes_rate=129.35")
-  assert.deepEqual(await row(),{price_kes:1294,installation_kes:389})
+  assert.deepEqual(await row(),{price_kes:1294,installation_kes:388})
   await db.exec("UPDATE shop_settings SET usd_kes_rate=130")
   assert.deepEqual(await row(),{price_kes:1300,installation_kes:390})
+  await db.exec("UPDATE products SET price_usd=0.01 WHERE id='u'")
+  assert.deepEqual(await row(),{price_kes:1,installation_kes:390})
+  await db.exec("UPDATE shop_settings SET usd_kes_rate=1")
+  assert.equal((await row()).price_kes,1)
+  await db.exec("UPDATE shop_settings SET usd_kes_rate=130")
   await db.exec("UPDATE products SET price_usd=NULL, price_kes=NULL WHERE id='u'")
   assert.deepEqual(await row(),{price_kes:null,installation_kes:390})
   for (const name of ["shop","payhero","fulfilment"]) await db.exec(readFileSync("scripts/"+name+".sql","utf8"))

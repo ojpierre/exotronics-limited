@@ -79,7 +79,7 @@ export const products = pgTable("products", {
   description: text("description").notNull(),
   priceKes: integer("price_kes"),
   installationKes: integer("installation_kes").notNull().default(0),
-  priceUsd: integer("price_usd"),
+  priceUsd: numeric("price_usd", { precision: 12, scale: 2 }),
   installationUsd: integer("installation_usd").notNull().default(0),
   stock: integer("stock").notNull().default(0),
   reserved: integer("reserved").notNull().default(0),

@@ -19,7 +19,7 @@ function hardware(row: Row): HardwareProduct {
     },
     ...original,
     id: row.id, name: row.name, category: row.category as HardwareProduct["category"],
-    sku: row.sku, image: row.image, summary: description, price: row.priceUsd!, priceKes: row.priceKes!,
+    sku: row.sku, image: row.image, summary: description, price: Number(row.priceUsd), priceKes: row.priceKes!,
     installationFee: row.installationUsd, installationKes: row.installationKes, inStock: row.stock > row.reserved,
     configurations: original?.configurations.filter(c => c.available && c.priceDelta === 0) ?? [],
     finishes: original?.finishes.filter(f => f.available) ?? [],
@@ -32,7 +32,7 @@ function kit(row: Row): SmartLivingKit {
     coverage: "Custom package", installDays: "By appointment", includes: [],
     headline: row.name, caption: row.name, wiringNote: "", category: "Full Residence",
     ...original, id: row.id, sku: row.sku, name: row.name, image: row.image,
-    summary: row.description, price: row.priceUsd!, priceKes: row.priceKes!, inStock: row.stock > row.reserved,
+    summary: row.description, price: Number(row.priceUsd), priceKes: row.priceKes!, inStock: row.stock > row.reserved,
     installationFee: row.installationUsd, installationKes: row.installationKes,
   }
 }

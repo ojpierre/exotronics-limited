@@ -4,6 +4,9 @@ import { db } from "@/lib/db"
 import { reconcilePayment } from "@/lib/payhero"
 import { payments } from "@/lib/payhero-schema"
 
+// Up to 10 PayHero checks and 5 receipt batches with 5s timeouts each.
+export const maxDuration = 60
+
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET
   if (!secret || request.headers.get("authorization") !== "Bearer " + secret) {

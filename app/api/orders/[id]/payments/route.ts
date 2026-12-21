@@ -48,6 +48,7 @@ export async function GET(_request: Request, { params }: Context) {
   const summary = {
     totalKes: current.totalKes, expiresAt: current.expiresAt,
     cancelled: current.status === "CANCELLED",
+    fulfilment: current.status, tracking: current.tracking,
   }
   if (current.paymentStatus === "PAID") return Response.json({ ...summary, status: "PAID", receipt: payment?.receipt })
   if (current.paymentStatus === "REVIEW" || payment?.status === "SUCCESS") return Response.json({ ...summary, status: "REVIEW" })

@@ -18,7 +18,7 @@ function Editor({ product: p }: { product?: typeof products.$inferSelect }) {
         <label>Category<select className={field} name="category" defaultValue={p?.category}>{categories.map(c => <option key={c}>{c}</option>)}</select></label>
         <label>Image path in public folder<input className={field} name="image" required placeholder="/images/product.jpg" defaultValue={p?.image} /></label>
         <label className="sm:col-span-2">Description<textarea className={field} name="description" required maxLength={2000} defaultValue={p?.description} /></label>
-        <label>Price (whole USD)<input className={field} name="price" type="number" min={1} defaultValue={p?.priceUsd ?? ""} placeholder="Required to publish" /></label>
+        <label>Price (USD)<input className={field} name="price" type="number" min={0.01} step={0.01} defaultValue={p?.priceUsd ? Number(p.priceUsd) : ""} placeholder="Required to publish, e.g. 0.01" /></label>
         <label>Installation per unit (whole USD)<input className={field} name="installation" type="number" min={0} required defaultValue={p?.installationUsd ?? 0} /></label>
         <label>On hand ({p?.reserved ?? 0} reserved)<input className={field} name="stock" type="number" min={p?.reserved ?? 0} required defaultValue={p?.stock ?? 0} /></label>
         <label>Reason for change<input className={field} name="reason" required minLength={3} maxLength={300} placeholder="e.g. Supplier delivery" /></label>
@@ -43,7 +43,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
     <section className={panel}>
       <h2 className="font-bold">Exchange rate</h2>
       <p className="mt-1 text-muted-foreground">{rate ? "1 USD = KES " + rate.toLocaleString("en-KE") + " · updated " + asDate(settings.updatedAt) + ". " : "Not set. Products cannot be published or paid for until you set it. "}
-        Shoppers see USD; M-Pesa charges the converted amount, rounded up to the next shilling. Saving reprices all products; placed orders keep their amounts.</p>
+        Shoppers see USD; M-Pesa charges the converted amount, rounded to the nearest shilling (at least KES 1). Saving reprices all products; placed orders keep their amounts.</p>
       <ActionForm action={saveRate} label="Save rate">
         <div className="mt-4 grid gap-4 font-medium sm:grid-cols-2">
           <label>KES per 1 USD<input className={field} name="rate" required inputMode="decimal" pattern="\d{1,6}(\.\d{1,4})?" defaultValue={rate ?? ""} placeholder="e.g. 129.50" /></label>
@@ -58,7 +58,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
           <span className="inline-flex w-[94%] flex-wrap items-center gap-4 align-middle">
             <Image width={54} height={54} alt="" src={p.image} className="size-14 rounded-lg object-contain" />
             <span className="min-w-32 flex-1"><strong>{p.name}</strong><span className="block text-muted-foreground">{p.sku}</span></span>
-            <span className="tabular-nums">{p.priceUsd ? "USD " + p.priceUsd.toLocaleString("en-US") + " · " : ""}{money(p.priceKes)} · {p.stock-p.reserved} available</span>
+            <span className="tabular-nums">{p.priceUsd ? "USD " + Number(p.priceUsd).toLocaleString("en-US") + " · " : ""}{money(p.priceKes)} · {p.stock-p.reserved} available</span>
             <Badge value={p.active ? "PUBLISHED" : "ARCHIVED"} />
           </span>
         </summary>

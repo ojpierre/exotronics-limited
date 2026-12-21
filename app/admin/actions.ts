@@ -1,11 +1,13 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { after } from "next/server"
 import { sql, type SQL } from "drizzle-orm"
 import { z } from "zod"
 import { requireAdmin } from "@/lib/auth-guards"
 import { db } from "@/lib/db"
 import { reconcilePayment } from "@/lib/payhero"
+import { sendStatusUpdate } from "@/lib/email"
 import { categories, quoteStates, transitions } from "./rules"
 
 const id = z.string().trim().min(1).max(255)
@@ -19,7 +21,9 @@ const productSchema = z.object({
   image: z.string().trim().max(512).regex(/^\/(?!\/)(?!.*\.\.)[\w /.-]+\.(?:png|jpe?g|avif|webp)$/i),
   category: z.enum(categories),
   description: z.string().trim().min(1).max(2000),
-  price: z.union([z.literal("").transform(() => null), amount.pipe(z.number().positive())]),
+  // Whole dollars or cents, e.g. 0.01 for a KES 1 test item.
+  price: z.union([z.literal("").transform(() => null),
+    z.string().trim().regex(/^\d{1,6}(\.\d{1,2})?$/).transform(Number).pipe(z.number().positive())]),
   installation: amount,
   stock: amount,
   active: z.literal("on").optional(),
@@ -44,7 +48,7 @@ async function audited(actor: string, action: string, details: string, mutation:
 export async function saveProduct(form: FormData) {
   const actor = await requireAdmin()
   const parsed = productSchema.safeParse(Object.fromEntries(form))
-  if (!parsed.success) return { error: "Check the product fields, local image path, whole numbers and reason." }
+  if (!parsed.success) return { error: "Check the product fields, local image path, prices (up to 2 decimals), whole-number stock and reason." }
   const p = parsed.data
   if (p.active && !p.price) return { error: "Enter a positive USD price before publishing." }
   if (p.active && !await currentRate()) return { error: "Set the USD to KES rate before publishing." }
@@ -105,10 +109,13 @@ export async function advanceOrder(form: FormData) {
   const o = input.data
   const next = transitions[o.previous]
   if (next === "SHIPPED" && !o.tracking) return { error: "Provide a tracking number." }
-  return audited(actor.id, "Order updated", o.id + " → " + next,
+  const result = await audited(actor.id, "Order updated", o.id + " → " + next,
     sql`UPDATE orders SET status=${next}, updated_at=now()
       ${next === "SHIPPED" ? sql`, tracking=${o.tracking}` : sql``}
       WHERE id=${o.id} AND status=${o.previous} AND payment_status='PAID' RETURNING id`)
+  // Notify the customer after the response; the status change never waits on email.
+  if (!result.error) after(() => sendStatusUpdate(o.id).catch(() => console.error("Status email deferred")))
+  return result
 }
 
 export async function cancelOrder(form: FormData) {

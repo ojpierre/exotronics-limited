@@ -16,7 +16,9 @@ const panel = "rounded-3xl border bg-white p-6 sm:p-8 space-y-5"
 type Payment = {
   status: "UNPAID" | "PENDING" | "FAILED" | "PAID" | "REVIEW"
   receipt?: string; totalKes: number; expiresAt: string; cancelled: boolean
+  fulfilment?: "PENDING" | "PROCESSING" | "SHIPPED" | "DELIVERED" | "CANCELLED"; tracking?: string | null
 }
+const stages = { PENDING: "Order received", PROCESSING: "Being prepared", SHIPPED: "Dispatched", DELIVERED: "Delivered" } as const
 
 async function request(url: string, body?: unknown) {
   const res = await fetch(url, body ? {
@@ -42,6 +44,8 @@ function PaymentPanel({ id }: { id: string }) {
         if (stopped) return
         setPayment(result)
         if (result.status === "PENDING") timer = setTimeout(check, 6000)
+        // Keep the progress bar current while a paid order is still on its way.
+        else if (result.status === "PAID" && !["DELIVERED", "CANCELLED"].includes(result.fulfilment)) timer = setTimeout(check, 30000)
       } catch {
         if (!stopped) setError("Cannot read payment status. Check your connection or sign in to the account that placed this order.")
       }
@@ -67,7 +71,16 @@ function PaymentPanel({ id }: { id: string }) {
     {payment && <h2 className="text-3xl font-bold">{money(payment.totalKes)}</h2>}
     <div aria-live="polite">
       {!payment && !error && (busy ? "Requesting M-Pesa prompt..." : "Checking payment...")}
-      {payment?.status === "PAID" ? <><strong>Payment received</strong><p>{payment.receipt && "Receipt: " + payment.receipt}</p></>
+      {payment?.status === "PAID" ? <><strong>Payment received</strong><p>{payment.receipt && "M-Pesa receipt: " + payment.receipt}</p>
+        {payment.fulfilment && payment.fulfilment !== "CANCELLED" && <ol className="mt-4 grid grid-cols-4 gap-2 text-xs" aria-label="Order progress">
+          {Object.entries(stages).map(([key, label], i) => {
+            const reached = i <= Object.keys(stages).indexOf(payment.fulfilment!)
+            return <li key={key} aria-current={key === payment.fulfilment ? "step" : undefined}
+              className={"rounded-full px-2 py-1 text-center " + (reached ? "bg-foreground text-background font-semibold" : "bg-secondary text-muted-foreground")}>{label}</li>
+          })}
+        </ol>}
+        {payment.tracking && <p className="mt-2">Tracking: {payment.tracking}</p>}
+        <p className="mt-2 text-sm text-muted-foreground">A confirmation has been emailed to you.</p></>
         : payment?.status === "REVIEW" ? "Your payment needs review. Please do not pay again. Keep your receipt and order number."
         : payment?.status === "PENDING" ? "Check your phone for the M-Pesa prompt. We are waiting for confirmation. Do not pay twice."
         : expired ? "This reservation has ended. Contact us if money was deducted."
@@ -144,7 +157,7 @@ export default function CheckoutPage({ addresses }: { addresses: { id: string; l
               </div>)}
               {ready ? <div className="space-y-1">
                 <p className="flex justify-between"><span>Items</span><span>{money(goods)}</span></p>
-                <p className="flex justify-between"><span>Delivery within Nairobi</span><span>{money(catalog.shipping ?? 0)}</span></p>
+                <p className="flex justify-between"><span>Delivery</span><span>{catalog.shipping ? money(catalog.shipping) : "Free"}</span></p>
                 <p className="flex justify-between font-bold text-xl"><span>Total to pay</span><span>{money(due)}</span></p>
                 {catalog.rate && <p className="text-xs text-muted-foreground">USD prices converted at 1 USD = KES {catalog.rate.toLocaleString("en-KE")}. You pay in KES by M-Pesa.</p>}
               </div> : <p className="font-bold text-xl">Subtotal: {usd(items.reduce((sum, i) => sum + i.price * i.quantity, 0))}</p>}

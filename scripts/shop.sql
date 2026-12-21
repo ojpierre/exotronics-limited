@@ -68,6 +68,8 @@ ALTER TABLE receipt_queue ADD COLUMN IF NOT EXISTS attempts integer NOT NULL DEF
 -- Rows with a USD price get their KES amounts derived here, so checkout and stock functions stay KES-only.
 ALTER TABLE products ADD COLUMN IF NOT EXISTS price_usd integer CHECK(price_usd > 0),
  ADD COLUMN IF NOT EXISTS installation_usd integer NOT NULL DEFAULT 0 CHECK(installation_usd >= 0);
+-- Cents allow low-value items (e.g. a USD 0.01 = KES 1 launch test product).
+ALTER TABLE products ALTER COLUMN price_usd TYPE numeric(12,2);
 CREATE TABLE IF NOT EXISTS shop_settings (
  id boolean PRIMARY KEY DEFAULT true CHECK(id), usd_kes_rate numeric(10,4) CHECK(usd_kes_rate > 0),
  updated_at timestamptz NOT NULL DEFAULT now()
@@ -78,8 +80,10 @@ DECLARE rate numeric;
 BEGIN
  IF NEW.price_usd IS NOT NULL THEN
    SELECT usd_kes_rate INTO rate FROM shop_settings WHERE id;
-   NEW.price_kes := ceil(NEW.price_usd * rate)::integer;
-   NEW.installation_kes := coalesce(ceil(NEW.installation_usd * rate)::integer, 0);
+   -- Nearest shilling (halves round up), never below KES 1 so a tiny price stays chargeable.
+   -- GREATEST ignores NULL, so keep "no rate" unpriced explicitly.
+   NEW.price_kes := CASE WHEN rate IS NULL THEN NULL ELSE greatest(1, round(NEW.price_usd * rate))::integer END;
+   NEW.installation_kes := coalesce(round(NEW.installation_usd * rate)::integer, 0);
  END IF;
  RETURN NEW;
 END $$;

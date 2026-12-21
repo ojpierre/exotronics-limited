@@ -18,7 +18,7 @@ export function OrdersList({ orders }: { orders: Order[] }) {
         <span>{line.quantity} x {line.productName} {line.options}{line.installationKes > 0 && " + installation"}</span>
         <span>{money(((line.priceKes ?? Number(line.priceUsd)) + line.installationKes) * Number(line.quantity))}</span>
       </div>)}
-      <p>Delivery: {order.shippingAddress} {order.shippingKes !== null && " / " + money(order.shippingKes)}</p>
+      <p>Delivery: {order.shippingAddress} {order.shippingKes !== null && " / " + (order.shippingKes ? money(order.shippingKes) : "free delivery")}</p>
       {order.tracking && <p>Tracking: {order.tracking}</p>}
       {order.totalKes !== null && <Link href={"/checkout?order=" + encodeURIComponent(order.id)} className="inline-block underline mt-3">View payment details</Link>}
     </details>
