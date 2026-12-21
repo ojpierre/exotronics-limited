@@ -75,3 +75,28 @@ test("failed callbacks may have empty references; successful ones must include b
     ...response, Transaction_Reference: "REF", MPESA_Reference: "RECEIPT",
   } }).success, true)
 })
+
+test("STK callbacks in the observed M-Pesa style normalize; failures and forgeries are handled", () => {
+  // Field names as PayHero actually sent them on 21 Dec 2026 (values synthetic).
+  const response = { MerchantRequestID: "m-1", CheckoutRequestID: "ws_CO_1", ResultCode: 0, Amount: 1,
+    MpesaReceiptNumber: "ULL0TEST00", Phone: "+254700000000", ExternalReference: "EX-1", Status: "Success",
+    ResultDesc: "The service request is processed successfully.", ServiceWalletBalance: 0, PaymentWalletBalance: 0, ChannelID: 16874 }
+  const ok = callbackSchema.parse({ status: true, response, forward_url: "", sent_at: "2026-12-21T07:55:03Z" })
+  assert.deepEqual(ok, { status: true, external: "EX-1", providerReference: null, checkoutRequestId: "ws_CO_1",
+    receipt: "ULL0TEST00", amount: 1, channel: 16874 })
+  // Cancelled by the customer: non-zero ResultCode, empty receipt.
+  const cancelled = callbackSchema.parse({ status: false, response: { ...response, ResultCode: 1032, MpesaReceiptNumber: "" } })
+  assert.equal(cancelled.status, false)
+  assert.equal(cancelled.receipt, null)
+  // status true with a failing ResultCode is not a success.
+  assert.equal(callbackSchema.parse({ status: true, response: { ...response, ResultCode: "1" , MpesaReceiptNumber: "" } }).status, false)
+  // A claimed success without a receipt or checkout id is rejected outright.
+  assert.equal(callbackSchema.safeParse({ status: true, response: { ...response, MpesaReceiptNumber: "" } }).success, false)
+  assert.equal(callbackSchema.safeParse({ status: true, response: { ...response, CheckoutRequestID: "" } }).success, false)
+  assert.equal(callbackSchema.safeParse({ status: true, response: { ...response, Amount: -5 } }).success, false)
+  // Timeout/cancel bodies without amount or channel still parse as failures; a success without them does not.
+  const { Amount, ChannelID, ...bare } = response
+  assert.equal(callbackSchema.parse({ status: false, response: { ...bare, ResultCode: 1037, MpesaReceiptNumber: "" } }).amount, null)
+  assert.equal(callbackSchema.safeParse({ status: true, response: bare }).success, false)
+  assert.ok(Amount && ChannelID)
+})

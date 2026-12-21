@@ -70,16 +70,37 @@ export async function push(amount: number, phone: string, external: string, call
   }))
 }
 
-export const callbackSchema = z.object({
+const optional = z.string().max(160).nullish().transform(value => value?.trim() || null)
+const whole = z.union([z.number(), z.string().regex(/^\d+(\.0+)?$/)]).transform(Number).pipe(z.number().int().nonnegative())
+
+// PayHero documents one callback body, but STK pushes on bank channels arrive in the
+// M-Pesa (Daraja) style observed in production on 21 Dec 2026. Accept both and normalize.
+const documented = z.object({
   status: z.boolean(),
   response: z.object({
-    User_Reference: reference,
-    Transaction_Reference: z.string().max(160),
-    MPESA_Reference: z.string().max(160),
-    Amount: z.number().int().positive(),
-    channel_id: z.number().int(),
+    User_Reference: reference, Transaction_Reference: optional, MPESA_Reference: optional,
+    Amount: whole, channel_id: whole,
   }),
-}).refine(event => !event.status || !!(event.response.Transaction_Reference && event.response.MPESA_Reference))
+}).transform(({ status, response: r }) => ({
+  status, external: r.User_Reference, providerReference: r.Transaction_Reference, checkoutRequestId: null,
+  receipt: r.MPESA_Reference, amount: r.Amount, channel: r.channel_id,
+}))
+const stk = z.object({
+  status: z.boolean(),
+  response: z.object({
+    ExternalReference: reference, CheckoutRequestID: optional, MpesaReceiptNumber: optional,
+    // Cancel and timeout bodies may omit the amount or channel; a success must carry both (refine below).
+    ResultCode: whole, Amount: whole.nullish(), ChannelID: whole.nullish(),
+  }),
+}).transform(({ status, response: r }) => ({
+  status: status && r.ResultCode === 0, external: r.ExternalReference, providerReference: null,
+  checkoutRequestId: r.CheckoutRequestID, receipt: r.MpesaReceiptNumber, amount: r.Amount ?? null, channel: r.ChannelID ?? null,
+}))
+
+/** A success must name the M-Pesa receipt and a reference that ties it to our attempt. */
+export const callbackSchema = z.union([stk, documented])
+  .refine(event => !event.status || !!(event.receipt && (event.providerReference || event.checkoutRequestId) &&
+    event.amount !== null && event.channel !== null))
 
 const transaction = z.object({
   status: z.enum(["QUEUED", "FAILED", "SUCCESS"]),

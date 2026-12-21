@@ -18,20 +18,30 @@ export async function POST(request: Request) {
     }))
     return new Response(null, { status: 400 })
   }
-  const { status, response } = parsed.data
+  const event = parsed.data
+  const { status } = event
   const [attempt] = await db.select().from(payments)
-    .where(eq(payments.externalReference, response.User_Reference)).limit(1)
+    .where(eq(payments.externalReference, event.external)).limit(1)
   if (!attempt) {
     console.warn("payhero_callback unmatched", JSON.stringify({ status: parsed.data.status }))
     return new Response(null, { status: 204 })
   }
-  const mismatch = response.Amount !== attempt.amountKes || response.channel_id !== attempt.channelId ||
-    (status && attempt.reference && response.Transaction_Reference !== attempt.reference)
-  const kind = mismatch ? "MISMATCH" : status ? "SUCCESS" : "FAILED"
+  // Tie the event to this attempt: by PayHero reference (documented body) or by the
+  // CheckoutRequestID PayHero returned when we sent the prompt (STK body).
+  const linked = event.providerReference ? event.providerReference === attempt.reference
+    : !!event.checkoutRequestId && event.checkoutRequestId === attempt.checkoutRequestId
+  // The callback can beat our own save of the prompt's ids (or follow a timed-out push).
+  // Without ids to compare it is unlinked, not a mismatch: verification with PayHero decides.
+  const comparable = !!(attempt.reference || attempt.checkoutRequestId)
+  const mismatch = (event.amount !== null && event.amount !== attempt.amountKes) ||
+    (event.channel !== null && event.channel !== attempt.channelId) || (status && comparable && !linked)
+  const kind = mismatch ? "MISMATCH" : !status ? "FAILED" : linked ? "SUCCESS" : "UNLINKED"
   const id = createHash("sha256").update(JSON.stringify(parsed.data)).digest("hex")
   const inserted = await db.insert(paymentEvents).values({
-    id, paymentId: attempt.id, kind, reference: response.Transaction_Reference || null,
-    receipt: response.MPESA_Reference || null,
+    id, paymentId: attempt.id, kind,
+    // Store the attempt's own PayHero reference once linked, so verification compares like with like.
+    reference: event.providerReference ?? (linked ? attempt.reference : null),
+    receipt: event.receipt,
   }).onConflictDoNothing().returning({ id: paymentEvents.id })
   console.info("payhero_callback", JSON.stringify({ status, kind, duplicate: !inserted.length }))
   if (inserted.length && !mismatch) after(() => reconcilePayment(attempt.id, true))
